@@ -95,6 +95,7 @@
 修改上游已有文件（用户确认后实施）：
 
 - `ragent/rag/src/main/java/com/nageoffer/ai/ragent/rag/core/rewrite/MultiQuestionRewriteService.java`：单轮跳过 LLM 改写（避免丢实体、省一次调用）、改写解析/校验失败重试 1 次、拆分一致性校验（单条子问须与 rewrite 语义一致）、多轮兜底把上一轮提问并入
+- `ragent/rag/src/test/java/com/nageoffer/ai/ragent/rag/rewrite/MultiQuestionRewriteWindowTest.java`：同步测试契约（首轮无历史改为跳过改写、不调用模型）
 
 ## 安全说明
 

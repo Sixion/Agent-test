@@ -156,6 +156,7 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 | 文件 | 作用 |
 |---|---|
 | `ragent\rag\...\rag\core\rewrite\MultiQuestionRewriteService.java` | **修改上游跟踪文件**（用户确认）：单轮跳过 LLM 改写、解析/校验失败重试 1 次、拆分一致性校验、多轮兜底并入上一轮提问 |
+| `ragent\rag\src\test\...\rewrite\MultiQuestionRewriteWindowTest.java` | 测试契约同步：原「首轮无历史仍调 LLM 只发 prompt+question」改为「首轮无历史跳过改写、不调模型」 |
 | `ragent\infra-ai\...\infra\chat\ZhipuChatClient.java` | 智谱对话客户端（处理 `thinking:{type:disabled}` 参数） |
 | `ragent\infra-ai\...\infra\rerank\LocalRerankClient.java` | 本地重排客户端（provider=ollama，`POST /v1/rerank`） |
 | `ragent-local\sql\01_schema.sql` | 本地初始化脚本，向量列改为 `vector(1024)` |

@@ -25,6 +25,7 @@ import com.nageoffer.ai.ragent.rag.config.RAGConfigProperties;
 import com.nageoffer.ai.ragent.rag.core.prompt.PromptTemplateLoader;
 import com.nageoffer.ai.ragent.rag.core.rewrite.MultiQuestionRewriteService;
 import com.nageoffer.ai.ragent.rag.core.rewrite.QueryTermMappingService;
+import com.nageoffer.ai.ragent.rag.core.rewrite.RewriteResult;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -36,6 +37,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -216,14 +218,22 @@ class MultiQuestionRewriteWindowTest {
     }
 
     /**
-     * 首轮无历史：只发系统提示词与当前问题
+     * 首轮无历史且无需消解指代：跳过改写，不调用模型，直接返回归一化问题（多问句按标点拆分）
      */
     @Test
-    void sendsOnlyPromptAndQuestionWhenHistoryIsEmpty() {
-        List<ChatMessage> messages = captureRequestSentToLlm(List.of()).getMessages();
+    void skipsLlmWhenHistoryIsEmpty() {
+        RAGConfigProperties properties = new RAGConfigProperties();
+        properties.setQueryRewriteEnabled(true);
+        when(queryTermMappingService.normalize(anyString())).thenAnswer(inv -> inv.getArgument(0));
+        MultiQuestionRewriteService service = new MultiQuestionRewriteService(
+                llmService, properties, queryTermMappingService, promptTemplateLoader);
 
-        assertThat(messages).hasSize(2);
-        assertThat(messages.get(1).getContent()).isEqualTo(QUESTION);
+        RewriteResult result = service.rewriteWithSplit(QUESTION, List.of());
+
+        assertThat(result.rewrittenQuestion()).isEqualTo(QUESTION);
+        // 规则拆分给子问补了问号
+        assertThat(result.subQuestions()).containsExactly(QUESTION + "？");
+        verifyNoInteractions(llmService);
     }
 
     private static ChatMessage assistantWith(String content, ChatMessage.MessageStatus status) {
