@@ -4,6 +4,7 @@
 
 - `ragent/`：上游 ragent 源码（Java 21/Spring Boot + React/TypeScript），新增两个未跟踪类，另对 `MultiQuestionRewriteService.java` 打了一处查询改写稳定性补丁（见文末「相对上游 ragent 的改动」）
 - `ragent-local/`：本地一键部署配置、脚本、语料与评测报告，全部模型走**免费方案**（智谱免费档 + 本地 CPU 推理的 Embedding / Rerank）
+- `docs/interview-guide.md`：面试讲解指南（架构、核心链路、本地化改造、评测数据、踩坑与高频问答）
 
 ## 快速开始
 
