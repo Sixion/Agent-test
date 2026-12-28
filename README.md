@@ -7,12 +7,18 @@
 
 ## 快速开始
 
-环境要求：Windows、Docker Desktop、JDK 21、Node.js、Python 3.11+（用于本地检索服务与评测脚本）。
+环境要求：Windows、Docker Desktop、JDK 21、Maven（或仓库自带 `mvnw`）、Node.js、Python 3.11+（用于本地检索服务与评测脚本）。
 
-1. 复制 `ragent-local\.env.example` 为 `ragent-local\.env`，填入自己的智谱 API Key（`ZHIPU_API_KEY`）
-2. 双击 `ragent-local\start-all.bat`：启动 Docker → PostgreSQL(pgvector)/Redis/RustFS/RocketMQ → 本地 Retrieval 服务(:11434) → MCP(:9099) → 后端(:9090) → 前端(:5173)
-3. 浏览器打开 http://127.0.0.1:5173 ，账号 `admin / admin`
-4. 停止：双击 `ragent-local\stop-all.bat`（保留数据）
+1. 构建后端与前端依赖：
+   - `cd ragent && mvnw.cmd -DskipTests package`
+   - `cd ragent/frontend && npm install`
+2. 准备本地检索服务的 Python 环境与模型（约 1.7 GB，不随仓库提交）：
+   - `cd ragent-local/embed-server && python -m venv .venv && .venv\Scripts\pip install -r requirements.txt`
+   - `cd ragent-local && embed-server\.venv\Scripts\python.exe scripts\download_models.py`
+3. 复制 `ragent-local\.env.example` 为 `ragent-local\.env`，填入自己的智谱 API Key（`ZHIPU_API_KEY`）
+4. 双击 `ragent-local\start-all.bat`：启动 Docker → PostgreSQL(pgvector)/Redis/RustFS/RocketMQ → 本地 Retrieval 服务(:11434) → MCP(:9099) → 后端(:9090) → 前端(:5173)
+5. 浏览器打开 http://127.0.0.1:5173 ，账号 `admin / admin`；停止：双击 `ragent-local\stop-all.bat`（保留数据）
+6. 新环境首次评测前执行一次 `embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py`（激活带「多子问逐项作答」规则的自定义智能体）
 
 > 本地 Retrieval 服务（`ragent-local/embed-server/server.py`）使用 fastembed 在 CPU 上同时提供 `/v1/embeddings`（Qwen3-Embedding-0.6B，1024 维）与 `/v1/rerank`（bge-reranker-v2-m3-int8，sigmoid 分数）。首次运行会从 hf-mirror 下载模型到 `ragent-local/embed-server/models`（约 1.7 GB，已被 `.gitignore` 排除）。
 

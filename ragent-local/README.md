@@ -12,6 +12,29 @@
 
 启动后访问 http://127.0.0.1:5173 ，账号 `admin / admin`。
 
+### 新环境首次准备（克隆仓库后）
+
+```bat
+:: 1) 构建后端 jar 与前端依赖
+cd ragent
+mvnw.cmd -DskipTests package
+cd frontend && npm install && cd ..
+
+:: 2) 准备本地 Retrieval 服务的 Python 环境与模型
+cd ..\ragent-local\embed-server
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+cd ..
+embed-server\.venv\Scripts\python.exe scripts\download_models.py
+
+:: 3) 配置 Key 并启动
+copy .env.example .env   :: 填入 ZHIPU_API_KEY
+start-all.bat
+```
+
+- 模型缓存（约 1.7 GB）不进仓库；`bin\run-embed.bat` 会在两个模型都已缓存时自动设置 `HF_HUB_OFFLINE=1`，否则允许从 `hf-mirror.com` 下载
+- 数据库结构来自 `sql\` 初始化脚本，容器首次启动时自动执行；`vector` 列已是 1024 维
+
 ## 目录说明
 
 | 路径 | 用途 |
@@ -22,7 +45,8 @@
 | `scripts\apply_prompt_patch.py` | 把上面的补丁创建为自定义智能体并激活（内置智能体不可编辑） |
 | `docker-compose.yaml` | 依赖容器：PostgreSQL(pgvector pg17) / Redis / RustFS / RocketMQ 5.2 |
 | `sql\` | 数据库初始化脚本（已改为 `vector(1024)`，对应本地 Embedding 模型维度） |
-| `embed-server\` | 本地免费 Retrieval 服务（fastembed）：`/v1/embeddings` + `/v1/rerank`，端口 11434 |
+| `embed-server\` | 本地免费 Retrieval 服务（fastembed）：`/v1/embeddings` + `/v1/rerank`，端口 11434；`requirements.txt` 列依赖 |
+| `scripts\` | `apply_prompt_patch.py`（应用评测人设补丁）、`download_models.py`（预下载模型缓存） |
 | `bin\run-*.bat` | 各服务单独的启动脚本（由 start-all 调用，也可单独运行） |
 | `logs\` | 各服务运行日志 |
 | `eval\` | 评测集（20 条）、语料文档（11 篇）、评测脚本与报告 |
@@ -45,7 +69,7 @@ POST /v1/rerank       {"query": "...", "documents": [...], "top_n": 10} -> {"res
 GET  /health          查看模型名与 rerank 是否已预热
 ```
 
-- 模型缓存于 `embed-server\models`，首次运行需联网下载（默认走 `hf-mirror.com`）；`run-embed.bat` 设置了 `HF_HUB_OFFLINE=1`，因此需先确保缓存存在
+- 模型缓存于 `embed-server\models`，首次运行需联网下载（默认走 `hf-mirror.com`，可执行 `scripts\download_models.py` 预先下载）；模型齐全后 `run-embed.bat` 自动切换为离线加载
 - 重排模型在服务启动时后台预热（`RERANK_PREWARM=0` 可关闭）；不修改 `server.py` 里默认模型即可复用
 
 ### 开关 Rerank
