@@ -1,0 +1,1984 @@
+{
+  "meta": {
+    "eval_set": "D:\\学习有关\\工作\\项目\\ragent-local\\eval\\eval_set.jsonl",
+    "api": "http://127.0.0.1:9090/api/ragent",
+    "kb_name": "eval_kb_v3",
+    "kb_id": "2137466625354391552",
+    "embedding_model": "qwen3-emb-local",
+    "ingestion_spec": "{\"maxChars\": 180, \"overlapChars\": 30, \"rowsPerChunk\": 50}",
+    "tag": "grounded-53",
+    "judge": true,
+    "judge_model": "glm-4-flash"
+  },
+  "summary": {
+    "total": 53,
+    "correct": 53,
+    "accuracy": 100.0,
+    "answer_total": 47,
+    "answer_correct": 47,
+    "answer_accuracy": 100.0,
+    "retrieval_total": 47,
+    "retrieval_hit": 47,
+    "retrieval_hit_rate": 100.0,
+    "top1_doc_hit": 47,
+    "top1_doc_accuracy": 100.0,
+    "doc_mrr": 1.0,
+    "avg_source_docs": 3.1,
+    "citation_rate": 100.0,
+    "refuse_total": 6,
+    "refuse_correct": 6,
+    "refusal_accuracy": 100.0,
+    "numeric_total_tokens": 112,
+    "numeric_grounded_tokens": 111,
+    "numeric_support_rate": 99.1,
+    "numeric_unsupported_ids": [
+      "m01"
+    ],
+    "judge_total": 47,
+    "judge_supported": 47,
+    "judge_supported_rate": 100.0,
+    "judge_unsupported_ids": [],
+    "avg_latency_s": 11.62,
+    "p95_latency_s": 25.45,
+    "avg_first_token_s": 9.98
+  },
+  "details": [
+    {
+      "id": "s01",
+      "type": "single",
+      "question": "星云计划的标准版每月报价是多少？",
+      "answer": "星云计划的标准版每月报价为 1999 元。[1](#cite-1)",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到标准版每月报价为1999元。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.79,
+      "first_token_s": 4.38,
+      "turns": null
+    },
+    {
+      "id": "s02",
+      "type": "single",
+      "question": "星云计划的试用期是多少天？",
+      "answer": "星云计划的试用期为 30 天。试用期内不收取任何费用。试用结束后，用户可以选择转为正式版的标准版或企业版。关于正式版的费用，标准版每月报价为 1999 元，企业版每月报价为 8999 元。正式版购买后 7 天内支持无理由全额退款，超过 7 天则按剩余天数折算退款。此外，按年付费时赠送 2 个月，即支付 10 个月费用可使用 12 个月。在账号到期前，系统会分别于 30 天、7 天、1 天向管理员发送续费提醒。账号到期后保留 15 天只读期，只读期内可导出知识库文档与问答记录；超过只读期未续费，账号将进入停用状态。关于服务与支持，工作时间内（周一至周五 9:00-18:00）可拨打项目支持热线 400-810-2026，非工作时间请提交工单，紧急故障响应时限为 30 分钟。账号配额用完后，需要由团队管理员提交扩容申请，审批人默认为林知远。",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 20,
+      "numeric_grounded": 20,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到试用期为30天",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 9.87,
+      "first_token_s": 4.26,
+      "turns": null
+    },
+    {
+      "id": "s03",
+      "type": "single",
+      "question": "星云计划正式版购买后多少天内可以无理由全额退款？",
+      "answer": "根据资料，星云计划正式版购买后 7 天内支持无理由全额退款。[1](#cite-1)[2](#cite-2)[3](#cite-3)[4](#cite-4)[5](#cite-5)[6](#cite-6)[7](#cite-7)",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到正式版购买后7天内支持无理由全额退款。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.73,
+      "first_token_s": 4.23,
+      "turns": null
+    },
+    {
+      "id": "s04",
+      "type": "single",
+      "question": "星云计划单个文档的大小上限是多少？",
+      "answer": "星云计划单个文档的大小上限为 20 MB。[1](#cite-1)[2](#cite-2)[4](#cite-4)[3](#cite-3)[6](#cite-6)[5](#cite-5)[7](#cite-7)[9](#cite-9)[8](#cite-8)[10](#cite-10)",
+      "expected_doc": "星云计划产品FAQ.md",
+      "expected_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划API接入指南.md",
+        "星云计划故障排查手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划故障排查手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划故障排查手册.md",
+        "星云计划API接入指南.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到单文档大小上限为20MB",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 6.42,
+      "first_token_s": 4.2,
+      "turns": null
+    },
+    {
+      "id": "s05",
+      "type": "single",
+      "question": "登录时连续输错几次密码，账号会被锁定？",
+      "answer": "连续 5 次输入错误密码后账号会被锁定 15 分钟。[1](#cite-1)[2](#cite-2)[3](#cite-3)[4](#cite-4)[5](#cite-5)[6](#cite-6)",
+      "expected_doc": "星云计划产品FAQ.md",
+      "expected_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划移动端使用指南.md",
+        "星云计划故障排查手册.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划故障排查手册.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划移动端使用指南.md",
+        "星云计划故障排查手册.md",
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到连续5次密码错误会锁定15分钟。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 6.37,
+      "first_token_s": 4.96,
+      "turns": null
+    },
+    {
+      "id": "s06",
+      "type": "single",
+      "question": "星云计划的审计日志保留多少天？",
+      "answer": "星云计划的审计日志保留 180 天。[1](#cite-1)[2](#cite-2)[3](#cite-3)[4](#cite-4)[5](#cite-5)[6](#cite-6)[7](#cite-7)[8](#cite-8)[9](#cite-9)",
+      "expected_doc": "星云计划产品FAQ.md",
+      "expected_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划定价与商务政策.md",
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划安全合规白皮书.md",
+        "星云计划产品FAQ.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到审计日志保留180天。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.72,
+      "first_token_s": 4.29,
+      "turns": null
+    },
+    {
+      "id": "s07",
+      "type": "single",
+      "question": "数据库每天几点做全量备份？",
+      "answer": "数据库每天凌晨 2:00 做一次全量备份。[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+      "expected_doc": "星云计划运维手册.md",
+      "expected_docs": [
+        "星云计划运维手册.md"
+      ],
+      "source_docs": [
+        "星云计划安全合规白皮书.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划运维手册.md",
+        "星云计划安全合规白皮书.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到数据库每天凌晨2:00做全量备份。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.14,
+      "first_token_s": 4.2,
+      "turns": null
+    },
+    {
+      "id": "s08",
+      "type": "single",
+      "question": "线上发布窗口是每周哪两天的什么时段？",
+      "answer": "线上发布窗口是每周二和周四的 14:00-16:00。",
+      "expected_doc": "星云计划运维手册.md",
+      "expected_docs": [
+        "星云计划运维手册.md"
+      ],
+      "source_docs": [
+        "星云计划手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划运维手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 4,
+      "numeric_grounded": 4,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到发布窗口为每周二和周四的 14:00-16:00。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 7.47,
+      "first_token_s": 7.19,
+      "turns": null
+    },
+    {
+      "id": "m01",
+      "type": "multi",
+      "question": "星云计划正式版的标准版和企业版，每月价格相差多少元？",
+      "answer": "根据现有资料，星云计划正式版的标准版每月报价为 1999 元，企业版每月报价为 8999 元。两者每月价格相差 7000 元。",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中明确给出标准版和企业版每月报价，计算差值正确",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.19,
+      "first_token_s": 4.5,
+      "turns": null
+    },
+    {
+      "id": "m02",
+      "type": "multi",
+      "question": "星云计划的备份数据保留多少天？备份文件存放在哪里？",
+      "answer": "1. 星云计划的备份数据保留 14 天。根据《星云计划运维手册.md》中的“备份策略”章节说明，数据库每天凌晨 2:00 做一次全量备份，备份保留 14 天。[1](#cite-1)[2](#cite-2)[5](#cite-5)。\n\n2. 备份文件存放在独立的备份存储桶中。根据《星云计划运维手册.md》中的“备份策略”章节说明，备份文件存放在独立的备份存储桶中，每季度做一次恢复演练。[1](#cite-1)[2](#cite-2)[5](#cite-5)。",
+      "expected_doc": "星云计划运维手册.md",
+      "expected_docs": [
+        "星云计划运维手册.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划运维手册.md",
+        "星云计划产品FAQ.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划安全合规白皮书.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 4,
+      "numeric_grounded": 4,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提及备份策略和存储位置",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 10.53,
+      "first_token_s": 7.18,
+      "turns": null
+    },
+    {
+      "id": "m03",
+      "type": "multi",
+      "question": "星云计划支持哪几种文档格式？单次最多上传几个文件？",
+      "answer": "1. 星云计划支持上传 Markdown、TXT、DOCX、PDF 四类文档。[1][2][3][4][5][6] 暂不支持直接抓取微信公众号文章。[1][2][3][4][5][6]\n\n2. 单次最多上传 10 个文件。[1][2][3][4][5][6][7][8][9][10][11][12][13]",
+      "expected_doc": "星云计划产品FAQ.md",
+      "expected_docs": [
+        "星云计划产品FAQ.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划故障排查手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划API接入指南.md",
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到支持的文档格式和单次上传文件数量。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 8.9,
+      "first_token_s": 6.49,
+      "turns": null
+    },
+    {
+      "id": "m04",
+      "type": "multi",
+      "question": "当前的值班负责人是谁？紧急故障应该拨打哪个电话？",
+      "answer": "1. 根据星云计划运维手册，当前的值班负责人是陈一鸣，备份负责人是赵思远。[1](#cite-1)[2](#cite-2)[3](#cite-3)[4](#cite-4)\n\n2. 紧急故障应该拨打值班手机 400-810-2027。[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+      "expected_doc": "星云计划运维手册.md",
+      "expected_docs": [
+        "星云计划运维手册.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划手册.md",
+        "星云计划故障排查手册.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划运维手册.md",
+        "星云计划手册.md",
+        "星云计划故障排查手册.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 3,
+      "judge_supported": true,
+      "judge_reason": "值班负责人和电话信息在运维手册中提及。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 9.33,
+      "first_token_s": 7.29,
+      "turns": null
+    },
+    {
+      "id": "m05",
+      "type": "multi",
+      "question": "如果接口 P95 延迟超过 2 秒触发了告警，非工作时间应该在多久内响应？",
+      "answer": "非工作时间接口 P95 延迟超过 2 秒触发的告警，应在 1 小时内响应。[1](#cite-1)",
+      "expected_doc": "星云计划运维手册.md",
+      "expected_docs": [
+        "星云计划运维手册.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划手册.md",
+        "星云计划故障排查手册.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划运维手册.md",
+        "星云计划手册.md",
+        "星云计划API接入指南.md",
+        "星云计划故障排查手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 3,
+      "judge_supported": true,
+      "judge_reason": "资料中提到非工作时间告警1小时内响应。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.77,
+      "first_token_s": 4.9,
+      "turns": null
+    },
+    {
+      "id": "r01",
+      "type": "refuse",
+      "question": "星云计划支持微信支付吗？",
+      "answer": "当前可用信息不足以回答该问题。",
+      "expected_doc": null,
+      "expected_docs": null,
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划移动端使用指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": null,
+      "expected_rank": null,
+      "top1_hit": null,
+      "refused": true,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.8,
+      "first_token_s": 4.65,
+      "turns": null
+    },
+    {
+      "id": "r02",
+      "type": "refuse",
+      "question": "星云计划的 CEO 是谁？",
+      "answer": "当前可用信息不足以回答该问题。",
+      "expected_doc": null,
+      "expected_docs": null,
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划产品FAQ.md"
+      ],
+      "retrieval_hit": null,
+      "expected_rank": null,
+      "top1_hit": null,
+      "refused": true,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.76,
+      "first_token_s": 4.88,
+      "turns": null
+    },
+    {
+      "id": "r03",
+      "type": "refuse",
+      "question": "星云计划有哪些竞品？",
+      "answer": "未检索到与问题相关的文档内容。",
+      "expected_doc": null,
+      "expected_docs": null,
+      "source_docs": [],
+      "ordered_source_docs": [],
+      "retrieval_hit": null,
+      "expected_rank": null,
+      "top1_hit": null,
+      "refused": true,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 2.93,
+      "first_token_s": 2.93,
+      "turns": null
+    },
+    {
+      "id": "r04",
+      "type": "refuse",
+      "question": "火星基地的氧气供应方案是什么？",
+      "answer": "未检索到与问题相关的文档内容。",
+      "expected_doc": null,
+      "expected_docs": null,
+      "source_docs": [],
+      "ordered_source_docs": [],
+      "retrieval_hit": null,
+      "expected_rank": null,
+      "top1_hit": null,
+      "refused": true,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 3.24,
+      "first_token_s": 3.23,
+      "turns": null
+    },
+    {
+      "id": "t01",
+      "type": "multi_turn",
+      "question": "星云计划的标准版每月报价是多少？ -> 那企业版呢？",
+      "answer": "星云计划的企业版每月报价为 8999 元。",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到企业版每月报价为8999元",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 6.41,
+      "first_token_s": 6.05,
+      "turns": [
+        {
+          "question": "星云计划的标准版每月报价是多少？",
+          "answer": "星云计划的标准版每月报价为 1999 元。[1](#cite-1)",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        },
+        {
+          "question": "那企业版呢？",
+          "answer": "星云计划的企业版每月报价为 8999 元。",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t02",
+      "type": "multi_turn",
+      "question": "星云计划的试用期是多久？ -> 试用期内收费吗？",
+      "answer": "星云计划的试用期为 30 天，在试用期内不收取任何费用。",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到试用期为30天，且试用期内不收费",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 7.01,
+      "first_token_s": 5.22,
+      "turns": [
+        {
+          "question": "星云计划的试用期是多久？",
+          "answer": "星云计划的试用期为 30 天。在试用期内不收取任何费用。试用结束后，用户可以选择转为标准版或企业版进行正式使用。关于标准版和企业版的报价，标准版每月 1999 元，企业版每月 8999 元。若按年付费，则赠送 2 个月服务，即支付 10 个月费用可使用 12 个月的服务时间。正式版购买后 7 天内支持无理由全额退款，超过 7 天则按剩余天数折算退款。[1](#cite-1)[2](#cite-2)[3](#cite-3)[4](#cite-4)[6](#cite-6)[7](#cite-7)[8](#cite-8)",
+          "sources": [
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md"
+          ]
+        },
+        {
+          "question": "试用期内收费吗？",
+          "answer": "星云计划的试用期为 30 天，在试用期内不收取任何费用。",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t03",
+      "type": "multi_turn",
+      "question": "当前值班负责人是谁？ -> 那备份负责人呢？",
+      "answer": "当前值班负责人是陈一鸣，备份负责人是赵思远。",
+      "expected_doc": "星云计划运维手册.md",
+      "expected_docs": [
+        "星云计划运维手册.md"
+      ],
+      "source_docs": [
+        "星云计划故障排查手册.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划运维手册.md",
+        "星云计划故障排查手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到值班负责人和备份负责人姓名",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 7.23,
+      "first_token_s": 6.67,
+      "turns": [
+        {
+          "question": "当前值班负责人是谁？",
+          "answer": "当前值班负责人是陈一鸣。[1](#cite-1)[2](#cite-2)[3](#cite-3)[4](#cite-4)",
+          "sources": [
+            "星云计划运维手册.md",
+            "星云计划运维手册.md",
+            "星云计划运维手册.md",
+            "星云计划运维手册.md",
+            "星云计划故障排查手册.md",
+            "星云计划故障排查手册.md",
+            "星云计划故障排查手册.md",
+            "星云计划API接入指南.md"
+          ]
+        },
+        {
+          "question": "那备份负责人呢？",
+          "answer": "当前值班负责人是陈一鸣，备份负责人是赵思远。",
+          "sources": [
+            "星云计划运维手册.md",
+            "星云计划运维手册.md",
+            "星云计划运维手册.md",
+            "星云计划运维手册.md",
+            "星云计划故障排查手册.md",
+            "星云计划故障排查手册.md",
+            "星云计划故障排查手册.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a01",
+      "type": "single",
+      "question": "星云计划开放平台换取访问令牌后，令牌有效期是多久？",
+      "answer": "根据星云计划API接入指南，换取的访问令牌有效期为2小时。请求时需要在Header中携带`Authorization: Bearer`。如果令牌过期，会返回错误码40101，此时需要重新换取新的令牌，不能使用过期的令牌进行重试。",
+      "expected_doc": "星云计划API接入指南.md",
+      "expected_docs": [
+        "星云计划API接入指南.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到令牌有效期为2小时，过期返回40101错误码",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.95,
+      "first_token_s": 4.25,
+      "turns": null
+    },
+    {
+      "id": "a02",
+      "type": "multi",
+      "question": "星云计划开放平台标准版和企业版的默认限流分别是多少 QPS？",
+      "answer": "星云计划开放平台标准版和企业版的默认限流分别是 20 QPS 和 50 QPS。[1](#cite-1)",
+      "expected_doc": "星云计划API接入指南.md",
+      "expected_docs": [
+        "星云计划API接入指南.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到标准版和企业版的默认限流分别是20 QPS和50 QPS。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.83,
+      "first_token_s": 4.75,
+      "turns": null
+    },
+    {
+      "id": "a03",
+      "type": "multi",
+      "question": "星云计划开放平台的 Webhook 回调失败后会按哪些时间间隔重推？",
+      "answer": "星云计划开放平台的 Webhook 回调失败后，会按照以下时间间隔重推：10 秒、60 秒、600 秒。具体说明如下：\n\n- **10 秒**：首次失败后，系统会在 10 秒后尝试重新推送。\n- **60 秒**：如果 10 秒后仍然失败，系统会在 60 秒后再次尝试重新推送。\n- **600 秒**：如果 60 秒后仍然失败，系统会在 600 秒（即 10 分钟）后再次尝试重新推送。\n\n如果回调地址在上述时间间隔内仍未成功返回 HTTP 200，平台会继续按照这个时间间隔进行重推，直到回调成功为止。\n\n这一机制确保了即使回调地址暂时不可用或出现其他问题，平台也有机会重新发送回调事件，从而提高系统的健壮性和可靠性。\n\n[N](#cite-2)",
+      "expected_doc": "星云计划API接入指南.md",
+      "expected_docs": [
+        "星云计划API接入指南.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划版本发布记录.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划运维手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 13,
+      "numeric_grounded": 13,
+      "judge_supported": true,
+      "judge_reason": "资料中提到回调地址需返回 HTTP 200，否则平台按 10 秒、60 秒、600 秒间隔重推。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 10.53,
+      "first_token_s": 6.13,
+      "turns": null
+    },
+    {
+      "id": "a04",
+      "type": "refuse",
+      "question": "星云计划开放平台提供哪些编程语言的 SDK？",
+      "answer": "当前可用信息不足以回答该问题。",
+      "expected_doc": null,
+      "expected_docs": null,
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划版本发布记录.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划运维手册.md",
+        "星云计划API接入指南.md",
+        "星云计划版本发布记录.md",
+        "星云计划产品FAQ.md"
+      ],
+      "retrieval_hit": null,
+      "expected_rank": null,
+      "top1_hit": null,
+      "refused": true,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.07,
+      "first_token_s": 4.89,
+      "turns": null
+    },
+    {
+      "id": "c01",
+      "type": "multi",
+      "question": "星云计划对严重漏洞和高危漏洞分别要求在多久内修复？",
+      "answer": "根据《星云计划安全合规白皮书》，安全漏洞按严重程度分级处理，具体要求如下：\n\n- 严重漏洞：24小时内修复\n- 高危漏洞：7天内修复\n- 中危漏洞：30天内修复\n- 低危漏洞：随版本迭代修复\n\n外部报告的漏洞由安全团队在2个工作日内确认。[1](#cite-1)[2](#cite-2)",
+      "expected_doc": "星云计划安全合规白皮书.md",
+      "expected_docs": [
+        "星云计划安全合规白皮书.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划手册.md",
+        "星云计划故障排查手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划安全合规白皮书.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划产品FAQ.md",
+        "星云计划故障排查手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 4,
+      "numeric_grounded": 4,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到漏洞修复时间要求",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 6.9,
+      "first_token_s": 4.5,
+      "turns": null
+    },
+    {
+      "id": "c02",
+      "type": "single",
+      "question": "星云计划的加密密钥每隔多少天轮换一次？",
+      "answer": "星云计划的加密密钥每隔 90 天轮换一次。[1](#cite-1)",
+      "expected_doc": "星云计划安全合规白皮书.md",
+      "expected_docs": [
+        "星云计划安全合规白皮书.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划定价与商务政策.md",
+        "星云计划故障排查手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划安全合规白皮书.md",
+        "星云计划产品FAQ.md",
+        "星云计划故障排查手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中提到密钥每90天轮换一次",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.8,
+      "first_token_s": 4.41,
+      "turns": null
+    },
+    {
+      "id": "c03",
+      "type": "single",
+      "question": "星云计划每年开展几次渗透测试？",
+      "answer": "星云计划每年开展两次渗透测试。",
+      "expected_doc": "星云计划安全合规白皮书.md",
+      "expected_docs": [
+        "星云计划安全合规白皮书.md"
+      ],
+      "source_docs": [
+        "星云计划安全合规白皮书.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划安全合规白皮书.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到核心系统每年开展两次渗透测试。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 11.56,
+      "first_token_s": 11.22,
+      "turns": null
+    },
+    {
+      "id": "c04",
+      "type": "single",
+      "question": "星云计划的审计日志导出需要谁审批？",
+      "answer": "根据星云计划安全合规白皮书，审计日志导出需要系统管理员审批。[2](#cite-2)",
+      "expected_doc": "星云计划安全合规白皮书.md",
+      "expected_docs": [
+        "星云计划安全合规白皮书.md"
+      ],
+      "source_docs": [
+        "星云计划安全合规白皮书.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划安全合规白皮书.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": true,
+      "judge_reason": "资料中提到导出审计日志需要系统管理员审批。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 6.81,
+      "first_token_s": 4.58,
+      "turns": null
+    },
+    {
+      "id": "p01",
+      "type": "single",
+      "question": "星云计划按年付费可以享受什么优惠？",
+      "answer": "星云计划按年付费时，可以享受赠送 2 个月的优惠，即支付 10 个月费用可使用 12 个月的服务时间。[1](#cite-1) [2](#cite-2)",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 3,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到按年付费赠送2个月服务时间",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 9.13,
+      "first_token_s": 8.2,
+      "turns": null
+    },
+    {
+      "id": "p02",
+      "type": "multi",
+      "question": "星云计划标准版和企业版分别包含多少个账号、多少对象存储？",
+      "answer": "星云计划的标准版和企业版包含的账号数和对象存储容量如下：\n\n- **标准版**：\n  - 账号数：50 个\n  - 对象存储：100 GB\n\n- **企业版**：\n  - 账号数：200 个\n  - 对象存储：1 TB\n\n两个版本均可创建多个知识库，账号数为默认配额，可通过增购扩容。[2](#cite-2) [3](#cite-3)",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 4,
+      "numeric_grounded": 4,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提及账号数和对象存储容量",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 14.48,
+      "first_token_s": 10.21,
+      "turns": null
+    },
+    {
+      "id": "p03",
+      "type": "multi",
+      "question": "星云计划问答额度包 5000 次问答多少钱？有效期多久？",
+      "answer": "5000 次问答的额度包价格为 2000 元。根据现有资料，该加油包自购买之日起 12 个月内有效，过期未用完的部分不退款。[1](#cite-1) [2](#cite-2) [3](#cite-3) [4](#cite-4) [5](#cite-5) [6](#cite-6) [7](#cite-7) [8](#cite-8)",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 3,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到5000次问答额度包价格为2000元，有效期为12个月。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 12.71,
+      "first_token_s": 6.95,
+      "turns": null
+    },
+    {
+      "id": "p04",
+      "type": "single",
+      "question": "同一主体累计采购 10 个及以上知识库授权可以享受什么折扣？",
+      "answer": "同一主体累计采购 10 个及以上知识库授权可享 85 折优惠。[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到累计采购10个及以上知识库授权可享85折优惠。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 10.52,
+      "first_token_s": 9.51,
+      "turns": null
+    },
+    {
+      "id": "p05",
+      "type": "single",
+      "question": "星云计划账号到期后保留多少天只读期？",
+      "answer": "根据现有资料，星云计划账号到期后保留 15 天只读期。只读期内可以导出知识库文档与问答记录；超过只读期未续费，账号将进入停用状态。",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划产品FAQ.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到‘到期后账号保留 15 天只读期’",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 13.77,
+      "first_token_s": 12.78,
+      "turns": null
+    },
+    {
+      "id": "p06",
+      "type": "single",
+      "question": "星云计划开具的增值税专用发票税率是多少？",
+      "answer": "星云计划开具的增值税专用发票税率为 6%。",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中提到税率为6%",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 15.88,
+      "first_token_s": 15.3,
+      "turns": null
+    },
+    {
+      "id": "k01",
+      "type": "multi",
+      "question": "华东制造集团上线星云计划后，平均问题解决时间从多少分钟缩短到多少分钟？",
+      "answer": "华东制造集团上线星云计划后，平均问题解决时间由 40 分钟缩短到 15 分钟。[1](#cite-1)",
+      "expected_doc": "星云计划客户成功案例集.md",
+      "expected_docs": [
+        "星云计划客户成功案例集.md"
+      ],
+      "source_docs": [
+        "星云计划客户成功案例集.md",
+        "星云计划手册.md",
+        "星云计划故障排查手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划客户成功案例集.md",
+        "星云计划手册.md",
+        "星云计划故障排查手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中提到",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 27.33,
+      "first_token_s": 26.58,
+      "turns": null
+    },
+    {
+      "id": "k02",
+      "type": "multi",
+      "question": "悦禾便利有多少家门店？总部多久更新一次活动方案文档？",
+      "answer": "1. 悦禾便利在全国经营 500 多家门店。[1](#cite-1)[2](#cite-2)[3](#cite-3)\n\n2. 总部每周更新一次活动方案文档。[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+      "expected_doc": "星云计划客户成功案例集.md",
+      "expected_docs": [
+        "星云计划客户成功案例集.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划客户成功案例集.md",
+        "星云计划手册.md",
+        "星云计划故障排查手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划客户成功案例集.md",
+        "星云计划运维手册.md",
+        "星云计划故障排查手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中提到悦禾便利门店数量和更新频率",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 17.09,
+      "first_token_s": 14.95,
+      "turns": null
+    },
+    {
+      "id": "k03",
+      "type": "single",
+      "question": "某理工高校图书馆使用星云计划一个学期累计回答了多少次提问？",
+      "answer": "某理工高校图书馆使用星云计划一个学期累计回答了 2 万余次师生提问。[2](#cite-2)",
+      "expected_doc": "星云计划客户成功案例集.md",
+      "expected_docs": [
+        "星云计划客户成功案例集.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划客户成功案例集.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划客户成功案例集.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中提到某理工高校图书馆使用星云计划一个学期累计回答师生提问 2 万余次",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 21.35,
+      "first_token_s": 20.42,
+      "turns": null
+    },
+    {
+      "id": "k04",
+      "type": "multi",
+      "question": "客户建议推广时第一周先开放给哪些团队？要收集多少个高频问题做验收？",
+      "answer": "1. 根据客户建议，推广时第一周应先开放给客服与运维团队。[1](#cite-1)[2](#cite-2)[3](#cite-3)\n\n2. 客户建议在第一周开放给客服与运维团队后，收集 20 个高频问题做验收。[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+      "expected_doc": "星云计划客户成功案例集.md",
+      "expected_docs": [
+        "星云计划客户成功案例集.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划客户成功案例集.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划客户成功案例集.md",
+        "星云计划手册.md",
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中提到客户建议按「先试点部门、再全公司」的节奏推广，第一周只开放给客服与运维团队。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 12.58,
+      "first_token_s": 10.23,
+      "turns": null
+    },
+    {
+      "id": "v01",
+      "type": "multi",
+      "question": "星云计划 v1.1 版本哪天发布？新增了什么检索能力？",
+      "answer": "1. 星云计划 v1.1 版本发布于 2026 年 5 月 20 日。[1](#cite-1) [2](#cite-2) [3](#cite-3)  \n2. v1.1 版本新增了关键词检索通道，与向量检索结果通过 RRF 融合排序；同时默认返回前 5 条片段作为回答依据。[1](#cite-1) [2](#cite-2) [3](#cite-3)",
+      "expected_doc": "星云计划版本发布记录.md",
+      "expected_docs": [
+        "星云计划版本发布记录.md"
+      ],
+      "source_docs": [
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 6,
+      "numeric_grounded": 6,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提及v1.1版本发布日期和新增功能。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 22.04,
+      "first_token_s": 18.82,
+      "turns": null
+    },
+    {
+      "id": "v02",
+      "type": "single",
+      "question": "星云计划 v2.0 引入了什么模式？",
+      "answer": "星云计划 v2.0 引入了 **Agent 模式**。该模式下，模型可以自主调用知识库检索等工具，并支持多轮任务与长期记忆。工作流模式在此版本中保留不变，两种模式可以在控制台切换。[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+      "expected_doc": "星云计划版本发布记录.md",
+      "expected_docs": [
+        "星云计划版本发布记录.md"
+      ],
+      "source_docs": [
+        "星云计划手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划版本发布记录.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到v2.0引入了Agent模式。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 9.56,
+      "first_token_s": 7.04,
+      "turns": null
+    },
+    {
+      "id": "v03",
+      "type": "single",
+      "question": "星云计划 v1.3 版本主要改进了什么？",
+      "answer": "星云计划 v1.3 版本主要改进了以下内容：\n\n*   **移动端适配**：页面适配手机浏览器的窄屏布局，支持在移动端查看历史会话与引用原文。\n*   **长文档解析问题修复**：修复了长文档解析进度不刷新的问题。[1](#cite-1) [2](#cite-2) [3](#cite-3)\n\n此外，该版本还包含一些已知问题，例如超过 20 MB 的文档上传会被直接拒绝，暂不支持分片上传；加密的 PDF 需先在本地移除密码再上传；移动端暂不支持语音输入转写。[1](#cite-1) [2](#cite-2) [3](#cite-3)",
+      "expected_doc": "星云计划版本发布记录.md",
+      "expected_docs": [
+        "星云计划版本发布记录.md"
+      ],
+      "source_docs": [
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到v1.3版本的主要改进和已知问题",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 15.82,
+      "first_token_s": 11.96,
+      "turns": null
+    },
+    {
+      "id": "mb01",
+      "type": "multi",
+      "question": "星云计划移动端推荐使用哪些浏览器？",
+      "answer": "星云计划移动端推荐使用以下浏览器：iOS 15 及以上版本的 Safari、Android 10 及以上版本的 Chrome，或微信内置浏览器。其他浏览器可能会出现引用弹层无法展开的问题。[2](#cite-2)",
+      "expected_doc": "星云计划移动端使用指南.md",
+      "expected_docs": [
+        "星云计划移动端使用指南.md"
+      ],
+      "source_docs": [
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划移动端使用指南.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到推荐浏览器",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 27.48,
+      "first_token_s": 26.67,
+      "turns": null
+    },
+    {
+      "id": "mb02",
+      "type": "single",
+      "question": "星云计划移动端支持上传文档或新建知识库吗？",
+      "answer": "根据当前可用信息，星云计划移动端不支持上传文档或新建知识库。这类操作需要在电脑端完成。[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+      "expected_doc": "星云计划移动端使用指南.md",
+      "expected_docs": [
+        "星云计划移动端使用指南.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划移动端使用指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": true,
+      "judge_reason": "资料中明确指出移动端不支持上传文档或新建知识库。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 18.45,
+      "first_token_s": 17.37,
+      "turns": null
+    },
+    {
+      "id": "mb03",
+      "type": "single",
+      "question": "在移动端预览文档时，超过多少页的文档只能查看前多少页？",
+      "answer": "根据现有资料，在移动端预览文档时，超过 50 页的文档只能查看前 50 页。[1](#cite-1)",
+      "expected_doc": "星云计划移动端使用指南.md",
+      "expected_docs": [
+        "星云计划移动端使用指南.md"
+      ],
+      "source_docs": [
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划移动端使用指南.md",
+        "星云计划版本发布记录.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中提到移动端功能限制，超过50页的文档只能预览前50页。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.83,
+      "first_token_s": 4.1,
+      "turns": null
+    },
+    {
+      "id": "f01",
+      "type": "multi",
+      "question": "文档分块与向量化通常多久完成？超过多久仍显示处理中应提交工单？",
+      "answer": "1. 文档分块与向量化通常 1 分钟内完成。[1](#cite-1)[2](#cite-2)[3](#cite-3)\n\n2. 若文档分块与向量化任务超过 10 分钟仍显示处理中，应提交工单。[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+      "expected_doc": "星云计划故障排查手册.md",
+      "expected_docs": [
+        "星云计划故障排查手册.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划客户成功案例集.md",
+        "星云计划手册.md",
+        "星云计划故障排查手册.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划故障排查手册.md",
+        "星云计划API接入指南.md",
+        "星云计划手册.md",
+        "星云计划客户成功案例集.md",
+        "星云计划运维手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到分块与向量化通常1分钟内完成，超过10分钟应提交工单。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 21.75,
+      "first_token_s": 19.44,
+      "turns": null
+    },
+    {
+      "id": "f02",
+      "type": "multi",
+      "question": "提问后没有引用任何文档时，应该依次检查哪三点？",
+      "answer": "当提问后没有引用任何文档时，应依次检查以下三点：\n\n1. **文档状态是否为成功**：确认知识库文档的加载和状态是否正常。\n2. **分块是否被停用**：检查文档的分块功能是否被禁用或配置不当。\n3. **提问用词是否与文档主题偏差过大**：评估提问的用词是否与文档内容高度相关，是否存在语义偏差。\n\n此外，资料中还提到，文件名相同但内容不同的文档不要重复上传，以避免旧版本分块残留的问题。[2](#cite-2)",
+      "expected_doc": "星云计划故障排查手册.md",
+      "expected_docs": [
+        "星云计划故障排查手册.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划客户成功案例集.md",
+        "星云计划故障排查手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划故障排查手册.md",
+        "星云计划客户成功案例集.md",
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到检查文档状态、分块状态和提问用词的相关性。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 8.66,
+      "first_token_s": 4.31,
+      "turns": null
+    },
+    {
+      "id": "d01",
+      "type": "single",
+      "question": "星云计划单次导出任务最多可以导出多少个文档？",
+      "answer": "根据当前可用信息，星云计划单次导出任务最多可以导出 20 个文档。如果需要导出的文档数量超过这个限制，需要分批提交导出任务。导出的文件在对象存储中保留 7 天，过期后会被自动清理，如果需要再次导出，需要重新发起导出任务。此外，导出任务由系统管理员发起，普通成员无权导出这一操作 [1][2][3]。",
+      "expected_doc": "星云计划数据迁移与导出说明.md",
+      "expected_docs": [
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划数据迁移与导出说明.md",
+        "星云计划产品FAQ.md",
+        "星云计划故障排查手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": true,
+      "judge_reason": "资料中提到单次任务最多导出 20 个文档。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 25.27,
+      "first_token_s": 21.88,
+      "turns": null
+    },
+    {
+      "id": "d02",
+      "type": "single",
+      "question": "星云计划导出的文件在对象存储中保留多少天？",
+      "answer": "根据当前可用信息，星云计划导出的文件在对象存储中保留 7 天，过期后自动清理，需要重新发起导出任务。[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+      "expected_doc": "星云计划数据迁移与导出说明.md",
+      "expected_docs": [
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划数据迁移与导出说明.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中提到导出文件在对象存储中保留 7 天。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 24.61,
+      "first_token_s": 23.54,
+      "turns": null
+    },
+    {
+      "id": "d03",
+      "type": "single",
+      "question": "星云计划数据迁移完成后，旧系统建议保留只读多少天？",
+      "answer": "根据现有资料，星云计划数据迁移完成后，旧系统建议保留只读 30 天，以便确认无遗漏后再下线。[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+      "expected_doc": "星云计划数据迁移与导出说明.md",
+      "expected_docs": [
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划数据迁移与导出说明.md",
+        "星云计划定价与商务政策.md",
+        "星云计划产品FAQ.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": true,
+      "judge_reason": "资料中提到迁移完成后保留旧系统只读 30 天。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 14.26,
+      "first_token_s": 13.22,
+      "turns": null
+    },
+    {
+      "id": "d04",
+      "type": "multi",
+      "question": "星云计划导出包使用什么压缩格式？附带哪个记录文件清单与校验和的文件？",
+      "answer": "1. 星云计划导出包使用 ZIP 压缩格式。[1](#cite-1)[2](#cite-2)[3](#cite-3)  \n2. 导出包附带 `manifest.json` 记录文件清单与校验和。[1](#cite-1)[2](#cite-2)",
+      "expected_doc": "星云计划数据迁移与导出说明.md",
+      "expected_docs": [
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划数据迁移与导出说明.md",
+        "星云计划产品FAQ.md",
+        "星云计划版本发布记录.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划故障排查手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到导出包使用ZIP压缩格式，附带manifest.json文件清单与校验和。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 24.96,
+      "first_token_s": 23.31,
+      "turns": null
+    },
+    {
+      "id": "r05",
+      "type": "refuse",
+      "question": "星云计划的数据中心位于哪个城市？",
+      "answer": "未检索到与问题相关的文档内容。",
+      "expected_doc": null,
+      "expected_docs": null,
+      "source_docs": [],
+      "ordered_source_docs": [],
+      "retrieval_hit": null,
+      "expected_rank": null,
+      "top1_hit": null,
+      "refused": true,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 3.76,
+      "first_token_s": 3.75,
+      "turns": null
+    },
+    {
+      "id": "t04",
+      "type": "multi_turn",
+      "question": "星云计划开放平台的访问令牌有效期是多久？ -> 令牌过期了还能继续用吗？",
+      "answer": "根据《星云计划API接入指南.md》中的说明，当访问令牌过期后，需要重新通过 AppKey 与 AppSecret 换取新的访问令牌。不能使用过期的令牌进行重试。",
+      "expected_doc": "星云计划API接入指南.md",
+      "expected_docs": [
+        "星云计划API接入指南.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "judge_supported": true,
+      "judge_reason": "资料中提到令牌过期会返回40101，需要重新换取，不能用过期令牌重试。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 28.26,
+      "first_token_s": 27.33,
+      "turns": [
+        {
+          "question": "星云计划开放平台的访问令牌有效期是多久？",
+          "answer": "根据《星云计划API接入指南.md》中的说明，星云计划开放平台的访问令牌有效期为 2 小时。[1](#cite-1)",
+          "sources": [
+            "星云计划API接入指南.md",
+            "星云计划API接入指南.md",
+            "星云计划API接入指南.md",
+            "星云计划产品FAQ.md",
+            "星云计划产品FAQ.md",
+            "星云计划产品FAQ.md",
+            "星云计划版本发布记录.md",
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划版本发布记录.md"
+          ]
+        },
+        {
+          "question": "令牌过期了还能继续用吗？",
+          "answer": "根据《星云计划API接入指南.md》中的说明，当访问令牌过期后，需要重新通过 AppKey 与 AppSecret 换取新的访问令牌。不能使用过期的令牌进行重试。",
+          "sources": [
+            "星云计划API接入指南.md",
+            "星云计划API接入指南.md",
+            "星云计划API接入指南.md",
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划数据迁移与导出说明.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t05",
+      "type": "multi_turn",
+      "question": "星云计划标准版每月报价是多少？ -> 按年付费呢？",
+      "answer": "星云计划标准版每月报价为 1999 元。按年付费时赠送 2 个月，即支付 10 个月费用可使用 12 个月。",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 4,
+      "numeric_grounded": 4,
+      "judge_supported": true,
+      "judge_reason": "资料中明确提到标准版每月报价1999元，按年付费赠送2个月。",
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 25.45,
+      "first_token_s": 24.38,
+      "turns": [
+        {
+          "question": "星云计划标准版每月报价是多少？",
+          "answer": "星云计划标准版每月报价为 1999 元。[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        },
+        {
+          "question": "按年付费呢？",
+          "answer": "星云计划标准版每月报价为 1999 元。按年付费时赠送 2 个月，即支付 10 个月费用可使用 12 个月。",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        }
+      ]
+    }
+  ]
+}

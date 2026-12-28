@@ -90,6 +90,8 @@ embed-server\.venv\Scripts\python.exe eval\run_eval.py --tag local-rerank
 embed-server\.venv\Scripts\python.exe eval\run_eval.py --skip-ingest --tag local-rerank
 :: 只跑指定题目
 embed-server\.venv\Scripts\python.exe eval\run_eval.py --skip-ingest --ids s01,t01,r01
+:: 额外计算 groundedness（数字可溯源率 + LLM 裁判，需 ragent-local\.env 中的 ZHIPU_API_KEY）
+embed-server\.venv\Scripts\python.exe eval\run_eval.py --skip-ingest --judge --tag grounded-53
 :: 应用评测用 Agent 人设补丁（新环境首次评测前执行一次）
 embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 ```
@@ -98,6 +100,7 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 分块参数通过上传接口的 `ingestionSpec` 下发，不传则用系统默认（1024 字）
 - 评测集 `eval\eval_set.jsonl`：53 条 = 单跳 24 / 多跳 18 / 拒答 6 / 多轮 5，覆盖全部 11 篇语料（原 20 条只覆盖 3 篇原始文档，新增 33 条覆盖 8 篇扩展文档与 2 个新拒答/多轮场景）
 - 同一事实在多篇文档都有记载时，用 `expected_docs` 声明全部可接受来源（避免把「另一篇也写了」误判为未命中）；`expected_doc` 保留为主来源
+- Groundedness（答案是否被引用资料支撑）：`run_eval.py` 默认对非拒答题计算「数字事实可溯源率」——剥掉引用角标后，答案中的每个数字 token 是否出现在引用文档的 chunk 原文中（启发式，不考虑计算/换算）；加 `--judge` 再调用智谱 glm-4-flash 做 LLM 裁判，判定答案中是否存在资料外事实（允许同义改写、概括和基于资料数字的简单计算）
 - 指标：检索命中率（任一可接受来源出现在引用 sources）、Top1 文档准确率（首个引用文档属于可接受来源）、Doc-level MRR、答案关键词准确率、拒答正确率、引用率、平均/P95 耗时、首字耗时
 - 报告输出到 `eval\reports\eval-<tag>-<时间>.json` 和 `.md`
 
@@ -158,6 +161,17 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 300/60 精度与 180/30 持平，但块更大 → 上下文更长、生成答案更长，平均耗时反而 +0.69 s、首字 +0.57 s；块数只剩 27，引用/定位粒度也变粗
 - 结论：本语料（11 篇短文档、事实型问答）下 180/30 是精度与延迟的平衡点；换语料仍需重新 sweep，不能把 180/30 当通用最优
 - 复现：换分块参数必须换新知识库 + 新 collection（已成功的文档会被 skip），如 `--kb-name eval_kb_120 --collection kb_eval_120 --max-chars 120 --overlap-chars 20 --tag chunk120-rerank`
+
+#### 53 题 Groundedness：答案是否被引用资料支撑
+
+| 指标 | 数值 | 说明 |
+|---|---|---|
+| 数字事实可溯源率 | **99.1%（111/112）** | 答案数字 token 在引用文档 chunk 原文中出现；唯一未完全溯源的是 `m01`（7000 元为两档价格之差，属计算所得，启发式不识别计算，属预期假阳性） |
+| LLM 裁判支持率 | **100%（47/47）** | 非拒答题逐条交 glm-4-flash 判定「答案事实是否都能由引用文档支撑」，47 条全部支持 |
+
+- 报告：`eval\reports\eval-grounded-53-20261228-194046.md`
+- 证据池取「该题引用的文档的全部启用 chunk 拼接」（文档级，比实际进入上下文的 top-k chunk 更宽松）；若要更严格，可改成只比对进入上下文的片段
+- 该轮与对话评测交错调用 `glm-4-flash`（免费档配额），平均耗时 11.62 s 受限流/时段波动影响，**不作为性能基线**；性能基线仍以 18:25 那轮 `rerank-local` 的 5.97 s 为准
 
 #### 查询改写补丁（`MultiQuestionRewriteService.java`，净增约 90 行）
 

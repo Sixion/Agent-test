@@ -13,9 +13,11 @@
   2) 准备知识库（默认 eval_kb，collection=kb_eval），上传 corpus 下文档并触发分块/向量化，等待完成
   3) 逐条提问（GET /rag/v3/chat，解析 SSE 的 meta / message / finish 事件）
   4) 计算检索命中率、答案准确率、拒答正确率、引用率、首字/总耗时，输出控制台 + reports/ 下的 JSON/Markdown 报告
+  5) groundedness：非拒答题自动计算数字事实可溯源率；加 --judge 再用智谱 glm-4-flash 判答案是否被引用文档支撑
 """
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -155,6 +157,102 @@ def ensure_docs(api: Api, kb_id: str, corpus_dir: Path, ingestion_spec: str = ""
         print(f"[doc] ingested: {f.name} chunkCount={doc.get('chunkCount')}")
 
 
+# ---------------------------- 引用证据与 Groundedness ----------------------------
+# groundedness 衡量「答案是否被引用文档支撑」：
+#  1) 启发式：答案中的数字 token 是否出现在引用文档的 chunk 原文里（不考虑换算/计算，仅作参考）
+#  2) LLM 裁判（--judge）：把问题 + 引用文档全文 + 答案交给 glm-4-flash，判断是否存在资料外事实
+
+ZHIPU_CHAT_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+CITE_RE = re.compile(r"\[[^\]]*\]\(#cite-\d+\)|\[\d+\](?!\()")
+LIST_NO_RE = re.compile(r"(?m)^\s*\d+[.、]\s*")
+NUM_RE = re.compile(r"\d+(?:\.\d+)?")
+
+
+def load_zhipu_key():
+    key = os.environ.get("ZHIPU_API_KEY", "").strip()
+    if key:
+        return key
+    env_file = BASE_DIR.parent / ".env"
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if line.startswith("ZHIPU_API_KEY="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    raise RuntimeError("ZHIPU_API_KEY not found (env or ragent-local/.env)")
+
+
+def fetch_doc_chunk_map(api: Api, kb_id: str) -> dict:
+    """docName -> 该文档所有启用 chunk 的正文拼接（文档级证据池，用于 groundedness）。"""
+    docs = api.get(f"/knowledge-base/{kb_id}/docs", {"current": 1, "size": 200})
+    out = {}
+    for d in (docs or {}).get("records", []):
+        name = d.get("docName")
+        if not name:
+            continue
+        try:
+            page = api.get(f"/knowledge-base/docs/{d.get('id')}/chunks", {"current": 1, "size": 500})
+        except Exception:
+            continue
+        chunks = [c.get("content") or "" for c in (page or {}).get("records", []) if str(c.get("enabled", "1")) != "0"]
+        out[name] = "\n".join(chunks)
+    return out
+
+
+def clean_answer(answer: str) -> str:
+    text = CITE_RE.sub("", answer or "")
+    text = LIST_NO_RE.sub("", text)
+    return text
+
+
+def numeric_grounded(answer: str, evidence: str):
+    """返回 (数字 token 总数, 能在引用文档原文中找到的个数)；答案为纯文字时返回 (None, None)。"""
+    ev = re.sub(r"[\s,，]", "", evidence or "")
+    nums = NUM_RE.findall(clean_answer(answer))
+    if not nums:
+        return None, None
+    hit = sum(1 for n in nums if n in ev)
+    return len(nums), hit
+
+
+def judge_groundedness(question: str, answer: str, evidence: str, model: str = "glm-4-flash", timeout: int = 90):
+    key = load_zhipu_key()
+    prompt = (
+        "你是严格的 RAG 答案核查员。请判断【答案】中的事实性陈述是否都能由【资料】支撑。\n"
+        "规则：\n"
+        "- 允许同义改写、概括、单位/格式换算以及基于资料数字的简单计算（如差值），这类仍算有依据；\n"
+        "- 若答案引入了资料中不存在的具体事实（数字、日期、名称、结论），判为不支持；\n"
+        "- 「根据当前可用信息」「资料中提到」等措辞不算事实断言；\n"
+        "- 只输出 JSON，不要多余文字：{\"supported\": true/false, \"reason\": \"不超过40字的中文理由\"}\n\n"
+        f"【问题】{question}\n\n【资料】\n{evidence[:8000]}\n\n【答案】\n{answer}"
+    )
+    body = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0,
+        "stream": False,
+    }
+    for attempt in range(2):
+        try:
+            r = requests.post(
+                ZHIPU_CHAT_URL,
+                json=body,
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                timeout=timeout,
+            )
+            r.raise_for_status()
+            obj = r.json()
+            content = obj["choices"][0]["message"]["content"]
+            m = re.search(r"\{.*\}", content, re.S)
+            data = json.loads(m.group(0)) if m else {}
+            if "supported" in data:
+                return {"supported": bool(data["supported"]), "reason": str(data.get("reason", ""))[:120]}
+        except Exception as exc:  # noqa: BLE001
+            if attempt == 1:
+                return {"supported": None, "reason": f"judge error: {exc}"[:120]}
+            time.sleep(2)
+    return {"supported": None, "reason": "judge parse error"}
+
+
 # ---------------------------- 对话与 SSE 解析 ----------------------------
 
 def ask(api: Api, question: str, conversation_id: str = None, timeout: int = 240):
@@ -222,7 +320,7 @@ def ask(api: Api, question: str, conversation_id: str = None, timeout: int = 240
     }
 
 
-def evaluate_item(api: Api, item: dict):
+def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = False, judge_model: str = "glm-4-flash"):
     turns = item.get("turns") or [item["question"]]
     conv = None
     last = None
@@ -258,6 +356,18 @@ def evaluate_item(api: Api, item: dict):
         expected_rank = min(ranks) if ranks else None
         top1_hit = (ordered_docs[0] in acceptable) if acceptable and ordered_docs else None
 
+    # ---- groundedness：只对非拒答题，用实际引用文档的 chunk 全文作证据池 ----
+    numeric_total = numeric_hit = None
+    judge_supported = judge_reason = None
+    if not is_refuse and doc_chunks is not None and src_docs:
+        evidence = "\n\n".join(doc_chunks.get(d, "") for d in src_docs if doc_chunks.get(d))
+        if evidence:
+            numeric_total, numeric_hit = numeric_grounded(answer, evidence)
+            if judge:
+                j = judge_groundedness(" -> ".join(turns), answer, evidence, model=judge_model)
+                judge_supported, judge_reason = j.get("supported"), j.get("reason")
+                time.sleep(0.3)
+
     return {
         "id": item["id"],
         "type": item.get("type"),
@@ -272,6 +382,10 @@ def evaluate_item(api: Api, item: dict):
         "top1_hit": top1_hit,
         "refused": refused(answer),
         "ok": bool(ok),
+        "numeric_total": numeric_total,
+        "numeric_grounded": numeric_hit,
+        "judge_supported": judge_supported,
+        "judge_reason": judge_reason,
         "messageStatus": last.get("messageStatus"),
         "rejected": last.get("rejected"),
         "latency_s": last.get("total_s"),
@@ -297,6 +411,11 @@ def summarize(results):
     lat = sorted(r["latency_s"] for r in results if r["latency_s"] is not None)
     ft = [r["first_token_s"] for r in results if r["first_token_s"] is not None]
     p95 = lat[min(len(lat) - 1, int(round(0.95 * (len(lat) - 1))))] if lat else None
+    num_total = sum(r.get("numeric_total") or 0 for r in results if not r.get("refused"))
+    num_grounded = sum(r.get("numeric_grounded") or 0 for r in results if not r.get("refused"))
+    num_unsupported = [r["id"] for r in results if r.get("numeric_total") and (r.get("numeric_grounded") or 0) < r["numeric_total"]]
+    judged = [r for r in results if r.get("judge_supported") is not None]
+    judge_ok = sum(1 for r in judged if r.get("judge_supported"))
     return {
         "total": total,
         "correct": correct,
@@ -315,6 +434,14 @@ def summarize(results):
         "refuse_total": len(refuse_items),
         "refuse_correct": sum(1 for r in refuse_items if r["ok"]),
         "refusal_accuracy": pct(sum(1 for r in refuse_items if r["ok"]), len(refuse_items)),
+        "numeric_total_tokens": num_total,
+        "numeric_grounded_tokens": num_grounded,
+        "numeric_support_rate": round(100.0 * num_grounded / num_total, 1) if num_total else None,
+        "numeric_unsupported_ids": num_unsupported,
+        "judge_total": len(judged),
+        "judge_supported": judge_ok,
+        "judge_supported_rate": round(100.0 * judge_ok / len(judged), 1) if judged else None,
+        "judge_unsupported_ids": [r["id"] for r in judged if not r.get("judge_supported")],
         "avg_latency_s": round(sum(lat) / len(lat), 2) if lat else None,
         "p95_latency_s": round(p95, 2) if p95 is not None else None,
         "avg_first_token_s": round(sum(ft) / len(ft), 2) if ft else None,
@@ -349,14 +476,22 @@ def write_report(results, summary, out_dir: Path, meta: dict):
         f"| 平均引用文档数 | {summary['avg_source_docs']} |",
         f"| 引用率（有 sources） | {summary['citation_rate']}% |",
         f"| 拒答正确率 | {summary['refusal_accuracy']}%（{summary['refuse_correct']}/{summary['refuse_total']}） |",
+        f"| 数字事实可溯源率（启发式，参考答案数字在引用文档原文出现） | " + (
+            f"{summary['numeric_support_rate']}%（{summary['numeric_grounded_tokens']}/{summary['numeric_total_tokens']}） |"
+            if summary.get("numeric_support_rate") is not None else "- |"),
+        f"| 数字未完全溯源题目（含计算/换算，仅作线索） | {', '.join(summary.get('numeric_unsupported_ids') or []) or '-'} |",
+        f"| LLM 裁判支持率（答案均有引用资料支撑） | " + (
+            f"{summary['judge_supported_rate']}%（{summary['judge_supported']}/{summary['judge_total']}） |"
+            if summary.get("judge_supported_rate") is not None else "未启用 `--judge` |"),
+        f"| 裁判判为不支持的题目 | {', '.join(summary.get('judge_unsupported_ids') or []) or '-'} |",
         f"| 平均耗时 | {summary['avg_latency_s']} s |",
         f"| P95 耗时 | {summary['p95_latency_s']} s |",
         f"| 平均首字耗时 | {summary['avg_first_token_s']} s |",
         "",
         "## 明细",
         "",
-        "| ID | 类型 | 结果 | 检索命中 | 文档排名 | 引用文档（按相关度） | 耗时(s) | 问题 | 回答摘要 |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| ID | 类型 | 结果 | 检索命中 | 文档排名 | 数字支持 | 裁判 | 引用文档（按相关度） | 耗时(s) | 问题 | 回答摘要 |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results:
         ans = (r["answer"] or "").replace("\n", " ").replace("|", "/")[:80]
@@ -364,9 +499,12 @@ def write_report(results, summary, out_dir: Path, meta: dict):
         hit = "-" if r["retrieval_hit"] is None else ("Y" if r["retrieval_hit"] else "N")
         rank = r.get("expected_rank")
         rank_text = "-" if rank is None else str(rank)
+        num_text = "-" if r.get("numeric_total") is None else f"{r.get('numeric_grounded')}/{r['numeric_total']}"
+        js = r.get("judge_supported")
+        judge_text = "-" if js is None else ("支持" if js else "不支持:" + (r.get("judge_reason") or "").replace("|", "/")[:30])
         ordered = r.get("ordered_source_docs") or r.get("source_docs") or []
         lines.append(
-            f"| {r['id']} | {r['type']} | {'PASS' if r['ok'] else 'FAIL'} | {hit} | {rank_text} | {', '.join(ordered[:5]) or '-'} | {r['latency_s']} | {q} | {ans} |"
+            f"| {r['id']} | {r['type']} | {'PASS' if r['ok'] else 'FAIL'} | {hit} | {rank_text} | {num_text} | {judge_text} | {', '.join(ordered[:5]) or '-'} | {r['latency_s']} | {q} | {ans} |"
         )
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return json_path, md_path
@@ -391,6 +529,8 @@ def main():
     ap.add_argument("--skip-ingest", action="store_true", help="跳过上传/分块，直接用已有知识库提问")
     ap.add_argument("--limit", type=int, default=0, help="只跑前 N 条（调试用）")
     ap.add_argument("--ids", default="", help="只跑指定 id，逗号分隔，如 s01,t01,r01")
+    ap.add_argument("--judge", action="store_true", help="用 LLM 裁判判断答案是否被引用文档支撑（groundedness）")
+    ap.add_argument("--judge-model", default="glm-4-flash", help="裁判模型（默认智谱免费档 glm-4-flash）")
     args = ap.parse_args()
     ingestion_spec = json.dumps({
         "maxChars": args.max_chars,
@@ -419,17 +559,22 @@ def main():
     if not args.skip_ingest:
         ensure_docs(api, kb_id, Path(args.corpus), ingestion_spec)
 
+    doc_chunks = fetch_doc_chunk_map(api, kb_id)
+    print(f"[grounded] loaded chunk texts for {len(doc_chunks)} docs")
+
     results = []
     for idx, item in enumerate(items, 1):
         try:
-            res = evaluate_item(api, item)
+            res = evaluate_item(api, item, doc_chunks=doc_chunks, judge=args.judge, judge_model=args.judge_model)
         except Exception as exc:  # noqa: BLE001
             res = {
                 "id": item["id"], "type": item.get("type"),
                 "question": item.get("question") or " -> ".join(item.get("turns", [])),
                 "answer": "", "expected_doc": item.get("expected_doc"), "source_docs": [],
                 "retrieval_hit": False if item.get("expected_doc") else None,
-                "refused": False, "ok": False, "messageStatus": None, "rejected": None,
+                "refused": False, "ok": False, "numeric_total": None, "numeric_grounded": None,
+                "judge_supported": None, "judge_reason": None,
+                "messageStatus": None, "rejected": None,
                 "latency_s": None, "first_token_s": None, "turns": None, "error": str(exc),
             }
         results.append(res)
@@ -449,6 +594,8 @@ def main():
         "embedding_model": args.embedding_model,
         "ingestion_spec": ingestion_spec,
         "tag": args.tag,
+        "judge": args.judge,
+        "judge_model": args.judge_model if args.judge else None,
     }
     json_path, md_path = write_report(results, summary, Path(args.report_dir), meta)
 
@@ -459,6 +606,11 @@ def main():
     print(f"top1 doc accuracy   : {summary['top1_doc_accuracy']}% ({summary['top1_doc_hit']}/{summary['retrieval_total']}), MRR={summary['doc_mrr']}, avg docs={summary['avg_source_docs']}")
     print(f"citation rate       : {summary['citation_rate']}%")
     print(f"refusal accuracy    : {summary['refusal_accuracy']}% ({summary['refuse_correct']}/{summary['refuse_total']})")
+    print(f"numeric support     : {summary['numeric_support_rate']}% ({summary['numeric_grounded_tokens']}/{summary['numeric_total_tokens']}), unsupported: {summary['numeric_unsupported_ids']}")
+    if summary["judge_total"]:
+        print(f"judge supported     : {summary['judge_supported_rate']}% ({summary['judge_supported']}/{summary['judge_total']}), unsupported: {summary['judge_unsupported_ids']}")
+    else:
+        print("judge supported     : not enabled (--judge)")
     print(f"avg latency         : {summary['avg_latency_s']} s, P95: {summary['p95_latency_s']} s, avg first token: {summary['avg_first_token_s']} s")
     print(f"report json         : {json_path}")
     print(f"report md           : {md_path}")
