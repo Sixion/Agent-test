@@ -95,6 +95,18 @@ GET  /health          查看模型名与 rerank 是否已预热
 - 准确率不变：`eval-rerank-16t-53-20261228-200132.md` 仍为 53/53、Top1 47/47、MRR 1.0；该轮总耗时 15.64 s 是晚间智谱免费档 API 变慢（首字 13.38 s）所致，与 rerank 无关，性能基线仍看 18:25 那轮
 - 线程数不是越多越好：32 线程比 16 线程慢约 1 倍，说明 16 是当前模型的收益拐点
 
+#### 精排候选池调优（2026-12-28）
+
+上游默认 `rag.search.fusion.rerank-candidate-limit: 40`，但 `rag.search.recall-budget: 20` 使实际进入精排的候选只有 20 条。在本地 `config\application.yaml` 增加 `rag.search.fusion.rerank-candidate-limit: 12` 后对比（同 11 篇语料、16 线程、rerank-local）：
+
+| 候选池 | 67 次检索统计 | rerank 阶段均值 | 中位 | P90 | 53 题准确率 | Top1 |
+|---|---|---|---|---|---|---|
+| 20（原配置，受 `recall-budget` 限制） | 67 | 1.32 s | 1.26 s | 1.76 s | 53/53 | 47/47 |
+| **12（`rerank-candidate-limit: 12`）** | 67 | **0.94 s** | **0.81 s** | **1.56 s** | **53/53** | **47/47** |
+
+- 准确率不变（`eval-cand12-53-20261228-201930.md`），单次检索精排阶段省约 0.38 s；该轮评测总耗时 13.3 s 是晚间智谱免费档变慢，不可与白天基线直接比
+- 12 是本语料（57 chunk）下的保守取值；语料变大、候选更嘈杂时应调回 20~40（该参数过小会把正确 chunk 挡在精排之外）
+
 ### 开关 Rerank
 
 `config\application.yaml` 中 `ai.rerank.default-model`：

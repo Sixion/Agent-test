@@ -114,3 +114,7 @@ rag:
   storage:
     s3:
       endpoint: http://localhost:19000
+  search:
+    fusion:
+      # 对比实验：精排候选池上限 40 -> 12（实际有效池为 recall-budget 20 条），验证精度/延迟权衡
+      rerank-candidate-limit: 12
