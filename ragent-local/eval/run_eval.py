@@ -49,8 +49,9 @@ def now_ts():
 
 
 def norm(text: str) -> str:
-    """去掉空白并转小写，避免「1999 元 / 1999元」「1 小时 / 1小时」这类空格差异。"""
-    return re.sub(r"\s+", "", text or "").lower()
+    """去掉空白、Markdown 行内代码/强调符号并转小写，避免「1999 元 / 1999元」「`3` 次 / 3次」这类格式差异。"""
+    text = re.sub(r"[`*_~]", "", text or "")
+    return re.sub(r"\s+", "", text).lower()
 
 
 def refused(answer: str) -> bool:

@@ -116,5 +116,6 @@ rag:
       endpoint: http://localhost:19000
   search:
     fusion:
-      # 对比实验：精排候选池上限 40 -> 12（实际有效池为 recall-budget 20 条），验证精度/延迟权衡
-      rerank-candidate-limit: 12
+      # 精排候选池上限（上游默认 40；实际有效池受 recall-budget 20 条限制）。
+      # 试过 12：53 题无损，但 115 题评测中 c02 正确 chunk 未进上下文导致拒答，已回退为 20
+      rerank-candidate-limit: 20

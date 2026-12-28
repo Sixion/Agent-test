@@ -51,3 +51,65 @@
 {"id": "r05", "type": "refuse", "question": "星云计划的数据中心位于哪个城市？", "refuse": true}
 {"id": "t04", "type": "multi_turn", "turns": ["星云计划开放平台的访问令牌有效期是多久？", "令牌过期了还能继续用吗？"], "expected_doc": "星云计划API接入指南.md", "answer_keywords": [["40101", "重新换取", "不能"]]}
 {"id": "t05", "type": "multi_turn", "turns": ["星云计划标准版每月报价是多少？", "按年付费呢？"], "expected_doc": "星云计划定价与商务政策.md", "expected_docs": ["星云计划定价与商务政策.md", "星云计划手册.md"], "answer_keywords": [["赠", "10个月", "两个月", "2个月"]]}
+{"id": "a05", "type": "multi", "question": "星云计划开放平台的接口分为哪四组？", "expected_doc": "星云计划API接入指南.md", "answer_keywords": [["知识库管理"], ["文档上传"], ["检索问答"], ["会话记录"]]}
+{"id": "a06", "type": "single", "question": "创建知识库时把向量模型填成模型名称，接口会返回哪个错误码？", "expected_doc": "星云计划API接入指南.md", "answer_keywords": [["40021"]]}
+{"id": "a07", "type": "multi", "question": "开放平台上传文档接口的请求类型是什么？单次请求最多上传几个文件？", "expected_doc": "星云计划API接入指南.md", "answer_keywords": [["multipart/form-data", "multipart"], ["10"]]}
+{"id": "a08", "type": "single", "question": "向量化服务暂不可用对应的错误码是多少？", "expected_doc": "星云计划API接入指南.md", "answer_keywords": [["50003"]]}
+{"id": "a09", "type": "multi", "question": "开放平台触发限流时会返回什么状态码？建议按哪些间隔退避、最多重试几次？", "expected_doc": "星云计划API接入指南.md", "answer_keywords": [["429"], ["1秒", "1s"], ["2秒", "2s"], ["4秒", "4s"], ["3次"]]}
+{"id": "a10", "type": "single", "question": "文档分块与向量化完成后，平台会推送哪个 Webhook 事件？", "expected_doc": "星云计划API接入指南.md", "answer_keywords": [["doc.chunk.completed"]]}
+{"id": "a11", "type": "single", "question": "创建知识库时，向量模型一栏必须填写什么？", "expected_doc": "星云计划API接入指南.md", "answer_keywords": [["候选"]]}
+{"id": "a12", "type": "single", "question": "排查接口调用问题时，应结合什么信息在控制台调用日志中检索？", "expected_doc": "星云计划API接入指南.md", "answer_keywords": [["请求id"]]}
+{"id": "p07", "type": "single", "question": "星云计划企业版的服务可用性承诺是多少？", "expected_doc": "星云计划定价与商务政策.md", "answer_keywords": [["99.95%"]]}
+{"id": "p08", "type": "single", "question": "星云计划标准版的服务可用性承诺是多少？", "expected_doc": "星云计划定价与商务政策.md", "answer_keywords": [["99.9%", "99.90%"]]}
+{"id": "p09", "type": "single", "question": "星云计划每个账号默认自带多少次问答额度？", "expected_doc": "星云计划定价与商务政策.md", "expected_docs": ["星云计划定价与商务政策.md", "星云计划手册.md"], "answer_keywords": [["200"]]}
+{"id": "p10", "type": "single", "question": "纸质合同一般在几个工作日内寄出？", "expected_doc": "星云计划定价与商务政策.md", "answer_keywords": [["5个工作日", "五个工作日"]]}
+{"id": "p11", "type": "single", "question": "通过代理商购买的订单，退款申请由谁提交？", "expected_doc": "星云计划定价与商务政策.md", "answer_keywords": [["代理商"]]}
+{"id": "p12", "type": "single", "question": "正式版购买超过 7 天后，退款金额如何计算？", "expected_doc": "星云计划定价与商务政策.md", "expected_docs": ["星云计划定价与商务政策.md", "星云计划手册.md"], "answer_keywords": [["剩余服务天数", "剩余天数", "折算"]]}
+{"id": "p13", "type": "single", "question": "同一主体累计采购 5 个及以上知识库授权可以享受什么折扣？", "expected_doc": "星云计划定价与商务政策.md", "answer_keywords": [["9折", "九折"]]}
+{"id": "c05", "type": "single", "question": "星云计划在哪年哪月通过了网络安全等级保护三级测评？", "expected_doc": "星云计划安全合规白皮书.md", "answer_keywords": [["2026年6月", "2026-06", "2026.6"]]}
+{"id": "c06", "type": "single", "question": "星云计划的合规审计报告向哪类客户提供？", "expected_doc": "星云计划安全合规白皮书.md", "answer_keywords": [["企业版"]]}
+{"id": "c07", "type": "single", "question": "星云计划对落盘数据使用什么加密算法？", "expected_doc": "星云计划安全合规白皮书.md", "answer_keywords": [["aes-256", "aes256"]]}
+{"id": "c08", "type": "single", "question": "系统管理员登录时必须开启什么验证？", "expected_doc": "星云计划安全合规白皮书.md", "answer_keywords": [["二次验证", "双因素", "2fa"]]}
+{"id": "c09", "type": "single", "question": "外部报告的漏洞，安全团队需要在多少个工作日内确认？", "expected_doc": "星云计划安全合规白皮书.md", "answer_keywords": [["2个工作日", "两个工作日"]]}
+{"id": "c10", "type": "single", "question": "开放平台 AppSecret 在创建后能否再次查看？", "expected_doc": "星云计划安全合规白皮书.md", "answer_keywords": [["只展示一次", "创建时展示", "创建时", "不可再次查看", "不能再次查看", "无法再次查看"]]}
+{"id": "h01", "type": "multi", "question": "星云计划的内部代号是什么？计划哪天正式上线？", "expected_doc": "星云计划手册.md", "expected_docs": ["星云计划手册.md", "星云计划版本发布记录.md"], "answer_keywords": [["蓝鲸"], ["3月15"]]}
+{"id": "h02", "type": "multi", "question": "星云计划的项目总负责人和技术负责人分别是谁？", "expected_doc": "星云计划手册.md", "answer_keywords": [["林知远"], ["周沐"]]}
+{"id": "h03", "type": "single", "question": "星云计划试点期间最多开放多少个试用账号？", "expected_doc": "星云计划手册.md", "answer_keywords": [["500"]]}
+{"id": "h04", "type": "single", "question": "账号配额用完后，扩容申请的审批人默认是谁？", "expected_doc": "星云计划手册.md", "answer_keywords": [["林知远"]]}
+{"id": "h05", "type": "multi", "question": "项目支持热线是多少？工作时间内的服务时段是什么？", "expected_doc": "星云计划手册.md", "answer_keywords": [["400-810-2026", "4008102026"], ["9:00", "9点", "9：00"]]}
+{"id": "k05", "type": "multi", "question": "华东制造集团拥有多少名员工、多少个知识库、多少份设备手册？", "expected_doc": "星云计划客户成功案例集.md", "answer_keywords": [["3000"], ["12"], ["8000"]]}
+{"id": "k06", "type": "single", "question": "某理工高校图书馆把多少篇文档部署在校园网内？", "expected_doc": "星云计划客户成功案例集.md", "answer_keywords": [["60多篇", "60"]]}
+{"id": "k08", "type": "multi", "question": "客户总结的语料整理经验包括哪三条？", "expected_doc": "星云计划客户成功案例集.md", "answer_keywords": [["清洗"], ["标题"], ["评测集"]]}
+{"id": "mb04", "type": "single", "question": "星云计划移动端提供独立的手机应用吗？", "expected_doc": "星云计划移动端使用指南.md", "answer_keywords": [["不提供", "没有", "网页形式", "网页"]]}
+{"id": "mb05", "type": "single", "question": "星云计划移动端推荐使用的最低 iOS 版本是多少？", "expected_doc": "星云计划移动端使用指南.md", "answer_keywords": [["ios 15", "ios15", "15"]]}
+{"id": "mb06", "type": "multi", "question": "移动端图片上传每次最多支持几张？页面内能直接录音转文字吗？", "expected_doc": "星云计划移动端使用指南.md", "answer_keywords": [["1张", "一张"], ["不支持", "不能", "无法"]]}
+{"id": "mb07", "type": "single", "question": "企业版在移动端支持什么登录方式？", "expected_doc": "星云计划移动端使用指南.md", "answer_keywords": [["单点登录", "sso"]]}
+{"id": "f03", "type": "single", "question": "上传时提示文件超限，接口返回的标识是什么？", "expected_doc": "星云计划故障排查手册.md", "answer_keywords": [["file_too_large"]]}
+{"id": "f04", "type": "single", "question": "扫描件 PDF 解析失败时应该先做什么？", "expected_doc": "星云计划故障排查手册.md", "answer_keywords": [["文字识别", "ocr"]]}
+{"id": "f05", "type": "single", "question": "带打开密码的 PDF 应如何处理？", "expected_doc": "星云计划故障排查手册.md", "answer_keywords": [["移除密码", "去掉密码", "解除密码"]]}
+{"id": "f06", "type": "multi", "question": "文档超过 10 分钟仍显示处理中时，提交工单应该附上什么信息？", "expected_doc": "星云计划故障排查手册.md", "answer_keywords": [["文档id"], ["上传时间"]]}
+{"id": "f07", "type": "single", "question": "忘记密码后应该怎么处理？", "expected_doc": "星云计划故障排查手册.md", "expected_docs": ["星云计划故障排查手册.md", "星云计划移动端使用指南.md"], "answer_keywords": [["管理员"]]}
+{"id": "d05", "type": "multi", "question": "星云计划支持导出哪三类数据？向量索引会直接导出吗？", "expected_doc": "星云计划数据迁移与导出说明.md", "answer_keywords": [["文档"], ["分块"], ["问答记录"], ["不直接导出", "不会直接导出", "不导出"]]}
+{"id": "d06", "type": "multi", "question": "分块与问答记录导出为什么格式？问答统计报表为什么格式？", "expected_doc": "星云计划数据迁移与导出说明.md", "answer_keywords": [["json lines", "jsonl"], ["csv"]]}
+{"id": "d07", "type": "single", "question": "迁移后目标环境的嵌入模型必须满足什么要求？", "expected_doc": "星云计划数据迁移与导出说明.md", "answer_keywords": [["一致", "相同"]]}
+{"id": "d08", "type": "single", "question": "星云计划的导出任务由谁发起？", "expected_doc": "星云计划数据迁移与导出说明.md", "answer_keywords": [["系统管理员"]]}
+{"id": "d09", "type": "multi", "question": "从旧系统迁移时，常见来源包括哪些系统？", "expected_doc": "星云计划数据迁移与导出说明.md", "answer_keywords": [["confluence"], ["飞书"], ["notion"]]}
+{"id": "d10", "type": "single", "question": "数据迁移完成后，用评测集抽查多少个高频问题来确认回答无误？", "expected_doc": "星云计划数据迁移与导出说明.md", "answer_keywords": [["10个", "十个"]]}
+{"id": "v04", "type": "multi", "question": "星云计划 v1.2 版本哪天发布？新增了什么页面？", "expected_doc": "星云计划版本发布记录.md", "answer_keywords": [["7月8", "2026年7月8"], ["审计日志"]]}
+{"id": "v05", "type": "single", "question": "星云计划 v1.3 版本修复了什么问题？", "expected_doc": "星云计划版本发布记录.md", "answer_keywords": [["解析进度", "进度不刷新", "长文档"]]}
+{"id": "v06", "type": "multi", "question": "星云计划 v2.0 的工作流模式是否保留？两种模式可以在哪里切换？", "expected_doc": "星云计划版本发布记录.md", "answer_keywords": [["保留"], ["控制台"]]}
+{"id": "o01", "type": "multi", "question": "星云计划的前端和后端分别使用什么技术构建？", "expected_doc": "星云计划运维手册.md", "answer_keywords": [["react"], ["typescript"], ["spring boot", "springboot"]]}
+{"id": "o02", "type": "multi", "question": "星云计划的向量库、缓存、消息队列和对象存储分别使用什么组件？", "expected_doc": "星云计划运维手册.md", "answer_keywords": [["pgvector"], ["redis"], ["rocketmq"], ["rustfs"]]}
+{"id": "o03", "type": "single", "question": "星云计划的 Redis 使用什么持久化方式？", "expected_doc": "星云计划运维手册.md", "answer_keywords": [["aof"]]}
+{"id": "o04", "type": "single", "question": "星云计划的备份文件每季度需要做什么？", "expected_doc": "星云计划运维手册.md", "answer_keywords": [["恢复演练", "演练"]]}
+{"id": "o05", "type": "multi", "question": "星云计划通过什么系统采集指标、通过什么系统展示面板？", "expected_doc": "星云计划运维手册.md", "answer_keywords": [["prometheus"], ["grafana"]]}
+{"id": "o06", "type": "single", "question": "星云计划核心告警中，接口错误率超过多少会触发告警？", "expected_doc": "星云计划运维手册.md", "answer_keywords": [["1%"]]}
+{"id": "r06", "type": "refuse", "question": "星云计划是否支持分期付款？", "refuse": true}
+{"id": "r07", "type": "refuse", "question": "星云计划是否通过了 ISO 27001 认证？", "refuse": true}
+{"id": "r08", "type": "refuse", "question": "星云计划开放平台支持 GraphQL 接口吗？", "refuse": true}
+{"id": "r09", "type": "refuse", "question": "星云计划在海外的数据中心分布在哪些国家？", "refuse": true}
+{"id": "t06", "type": "multi_turn", "turns": ["星云计划的内部代号是什么？", "那技术负责人是谁？"], "expected_doc": "星云计划手册.md", "answer_keywords": [["周沐"]]}
+{"id": "t07", "type": "multi_turn", "turns": ["星云计划单个文档的大小上限是多少？", "那单次最多能上传几个文件？"], "expected_doc": "星云计划产品FAQ.md", "expected_docs": ["星云计划产品FAQ.md", "星云计划API接入指南.md", "星云计划故障排查手册.md", "星云计划版本发布记录.md"], "answer_keywords": [["10"]]}
+{"id": "t08", "type": "multi_turn", "turns": ["星云计划标准版包含多少个账号？", "那企业版呢？"], "expected_doc": "星云计划定价与商务政策.md", "answer_keywords": [["200"]]}
+{"id": "t09", "type": "multi_turn", "turns": ["星云计划每年开展几次渗透测试？", "那漏洞修复时限怎么分级？"], "expected_doc": "星云计划安全合规白皮书.md", "answer_keywords": [["24小时", "24h", "1天"], ["7天"], ["30天"]]}
+{"id": "t10", "type": "multi_turn", "turns": ["星云计划 v2.0 是哪天发布的？", "引入了什么模式？"], "expected_doc": "星云计划版本发布记录.md", "answer_keywords": [["agent", "智能体"]]}
