@@ -73,6 +73,27 @@ GET  /health          查看模型名与 rerank 是否已预热
 
 - 模型缓存于 `embed-server\models`，首次运行需联网下载（默认走 `hf-mirror.com`，可执行 `scripts\download_models.py` 预先下载）；模型齐全后 `run-embed.bat` 自动切换为离线加载
 - 重排模型在服务启动时后台预热（`RERANK_PREWARM=0` 可关闭）；不修改 `server.py` 里默认模型即可复用
+- Rerank 推理线程数：环境变量 `RERANK_THREADS`，默认 `min(16, CPU 核数)`；如需临时覆盖，在启动前 `set RERANK_THREADS=16` 再运行 `bin\run-embed.bat`
+
+#### Rerank 推理线程数调优（2026-12-28）
+
+本机 32 核，rerank 单次 20 候选（`maxChars=180`）CPU 推理耗时随 ONNX 线程数变化（同 query/同候选，直接压 `/v1/rerank`）：
+
+| ONNX 线程数 | 20 候选 | 12 候选 | 8 候选 |
+|---|---|---|---|
+| 8（原默认） | 1.43 s | 0.83 s | 0.55 s |
+| **16（新默认）** | **0.98 s** | **0.57 s** | **0.35 s** |
+| 32 | 1.93 s（更慢，线程过度订阅） | 0.97 s | 0.70 s |
+
+53 题评测后端日志统计（`MetadataEnrichment 完成` → `RerankPostProcessor`，按线程配对）：
+
+| 配置 | 统计次数 | 均值 | 中位 | P90 |
+|---|---|---|---|---|
+| `RERANK_THREADS=8`（19:00–19:44 的多轮评测） | 272 | 1.78 s | 1.78 s | 2.13 s |
+| `RERANK_THREADS=16`（53 题验证轮，19:46–20:01） | 67 | 1.32 s | 1.27 s | 1.76 s |
+
+- 准确率不变：`eval-rerank-16t-53-20261228-200132.md` 仍为 53/53、Top1 47/47、MRR 1.0；该轮总耗时 15.64 s 是晚间智谱免费档 API 变慢（首字 13.38 s）所致，与 rerank 无关，性能基线仍看 18:25 那轮
+- 线程数不是越多越好：32 线程比 16 线程慢约 1 倍，说明 16 是当前模型的收益拐点
 
 ### 开关 Rerank
 

@@ -52,9 +52,11 @@ def get_reranker():
             if _reranker is None:
                 print(f"[rerank] loading {RERANK_MODEL} (cache={CACHE_DIR}) ...", flush=True)
                 t0 = time.time()
-                threads = max(1, min(8, os.cpu_count() or 4))
+                # CPU 推理线程数：默认 min(16, 核数)；实测 32 线程反而因调度开销更慢（20 docs 1.93s vs 0.98s）
+                threads = int(os.environ.get("RERANK_THREADS", max(1, min(16, os.cpu_count() or 4))))
+                threads = max(1, threads)
                 _reranker = TextCrossEncoder(model_name=RERANK_MODEL, cache_dir=CACHE_DIR, threads=threads)
-                print(f"[rerank] model ready in {time.time() - t0:.1f}s", flush=True)
+                print(f"[rerank] model ready in {time.time() - t0:.1f}s (threads={threads})", flush=True)
     return _reranker
 
 
