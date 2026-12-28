@@ -1,0 +1,71 @@
+# Agent-test · ragent（RAG + Agent 知识库问答系统）本地免费部署与评测
+
+本仓库是 [nageoffer/ragent](https://github.com/nageoffer/ragent) 的本地化部署、扩展与评测工程：
+
+- `ragent/`：上游 ragent 源码（Java 21/Spring Boot + React/TypeScript），仅新增两个未跟踪类，不改上游已有代码
+- `ragent-local/`：本地一键部署配置、脚本、语料与评测报告，全部模型走**免费方案**（智谱免费档 + 本地 CPU 推理的 Embedding / Rerank）
+
+## 快速开始
+
+环境要求：Windows、Docker Desktop、JDK 21、Node.js、Python 3.11+（用于本地检索服务与评测脚本）。
+
+1. 复制 `ragent-local\.env.example` 为 `ragent-local\.env`，填入自己的智谱 API Key（`ZHIPU_API_KEY`）
+2. 双击 `ragent-local\start-all.bat`：启动 Docker → PostgreSQL(pgvector)/Redis/RustFS/RocketMQ → 本地 Retrieval 服务(:11434) → MCP(:9099) → 后端(:9090) → 前端(:5173)
+3. 浏览器打开 http://127.0.0.1:5173 ，账号 `admin / admin`
+4. 停止：双击 `ragent-local\stop-all.bat`（保留数据）
+
+> 本地 Retrieval 服务（`ragent-local/embed-server/server.py`）使用 fastembed 在 CPU 上同时提供 `/v1/embeddings`（Qwen3-Embedding-0.6B，1024 维）与 `/v1/rerank`（bge-reranker-v2-m3-int8，sigmoid 分数）。首次运行会从 hf-mirror 下载模型到 `ragent-local/embed-server/models`（约 1.7 GB，已被 `.gitignore` 排除）。
+
+## 本次改进
+
+1. **扩语料 + 调小分块，让检索指标有区分度**
+   - `ragent-local/eval/corpus/` 从 3 篇扩到 11 篇（新增 8 篇同域干扰文档：API 接入、安全合规、定价商务、客户案例、版本记录、移动端、故障排查、数据迁移）
+   - 通过上传接口的 `ingestionSpec` 把分块设为 `maxChars=180, overlapChars=30`，语料共 57 个 chunk
+2. **接入真实本地 Rerank，并做前后对比**
+   - 新增 `LocalRerankClient`（provider=ollama），配置 `ai.rerank.default-model: rerank-local`，失败降级 `rerank-noop`
+   - 配合证据闸门 `min-rerank-score: 0.2`，无关问题整批丢弃
+3. **修复 m03 漏答**
+   - 通过自定义智能体覆盖 `AGENT_MAIN` 提示词槽位，补充「多子问必须逐项作答」规则（`ragent-local/config/prompt-patches/AGENT_MAIN.md` + `scripts/apply_prompt_patch.py`）
+4. **评测脚本增强**
+   - 新增 Top1 文档准确率、Doc-level MRR、平均引用文档数；支持分块参数、运行标签、`ingestionSpec` 上传；补全拒答判定词
+
+## 评测结果（20 条：单跳 8 / 多跳 5 / 拒答 4 / 多轮 3）
+
+| 配置 | 总正确率 | 答案准确率 | Top1 文档 | MRR | 平均耗时 | P95 |
+|---|---|---|---|---|---|---|
+| 首轮：3 篇语料 + noop | 95.0% (19/20) | 93.8% (15/16) | - | - | 5.22 s | 9.43 s |
+| 扩语料 11 篇 / 57 chunk + noop rerank | 100% (20/20) | 100% (16/16) | 50.0% (8/16) | 0.7208 | 4.84 s | 7.02 s |
+| 同上 + 本地 rerank | 100% (20/20) | 100% (16/16) | **75.0% (12/16)** | **0.8646** | 7.41 s | 12.99 s |
+
+报告位于 `ragent-local/eval/reports/`（`eval-noop-rerank-20261228-163822.md`、`eval-local-rerank-20261228-164151.md`）。详细说明见 `ragent-local/README.md`。
+
+## 目录结构
+
+```
+.
+├── LICENSE                # 本仓库原有 LICENSE
+├── README.md
+├── ragent/                # 上游 ragent 源码（Apache-2.0，见 ragent/LICENSE）
+│   ├── agent/  bootstrap/  framework/  infra-ai/  mcp-server/  rag/  ...
+│   └── frontend/          # React 18 + TypeScript + Vite + Tailwind
+└── ragent-local/          # 本地部署与评测
+    ├── start-all.bat / stop-all.bat / bin/run-*.bat
+    ├── config/            # application.yaml 覆盖配置、prompt 补丁
+    ├── embed-server/      # 本地 Embedding + Rerank 服务（fastembed）
+    ├── eval/              # 语料（11 篇）、评测集（20 条）、run_eval.py、reports/
+    ├── scripts/           # apply_prompt_patch.py
+    ├── sql/               # 初始化 SQL（vector(1024)）
+    └── docker-compose.yaml
+```
+
+## 相对上游 ragent 的改动
+
+均为新增文件，未修改上游已有代码：
+
+- `ragent/infra-ai/src/main/java/com/nageoffer/ai/ragent/infra/chat/ZhipuChatClient.java`：智谱对话客户端（OpenAI 兼容，处理 `thinking:{type:disabled}`）
+- `ragent/infra-ai/src/main/java/com/nageoffer/ai/ragent/infra/rerank/LocalRerankClient.java`：本地 Rerank 客户端（`POST /v1/rerank`）
+
+## 安全说明
+
+- `ragent-local/.env`、运行日志、数据库/对象存储数据目录、`.venv` 与模型缓存均不提交（见 `.gitignore`）
+- Key 只通过环境变量 `ZHIPU_API_KEY` 读取，配置文件中不含任何密钥

@@ -1,0 +1,208 @@
+"""本地免费 Retrieval 服务（OpenAI / Jina 兼容），供 ragent 后端以 provider=ollama 调用。
+
+接口：
+  POST /v1/embeddings  —— Qwen/Qwen3-Embedding-0.6B（fastembed onnx 量化版），1024 维
+  POST /v1/rerank      —— BAAI/bge-reranker-v2-m3-int8（fastembed CrossEncoder，sigmoid 归一化）
+  GET  /health、/v1/models
+
+全程 CPU 运行、无需 API Key；模型首次运行时下载到 embed-server/models（可用 HF_ENDPOINT 指定镜像）。
+启动：.venv/Scripts/python.exe server.py   （默认监听 127.0.0.1:11434）
+环境变量：EMBED_PORT / EMBED_MODEL / RERANK_MODEL / RERANK_PREWARM / FASTEMBED_CACHE_PATH / HF_ENDPOINT
+"""
+import json
+import os
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_NAME = os.environ.get("EMBED_MODEL", "Qwen/Qwen3-Embedding-0.6B-Q")
+RERANK_MODEL = os.environ.get("RERANK_MODEL", "BAAI/bge-reranker-v2-m3-int8")
+CACHE_DIR = os.environ.get("FASTEMBED_CACHE_PATH", os.path.join(BASE_DIR, "models"))
+PORT = int(os.environ.get("EMBED_PORT", "11434"))
+HOST = os.environ.get("EMBED_HOST", "127.0.0.1")
+
+from fastembed import TextEmbedding  # noqa: E402
+from fastembed.rerank.cross_encoder import TextCrossEncoder  # noqa: E402
+
+_model = None
+_reranker = None
+_model_lock = threading.Lock()
+_rerank_model_lock = threading.Lock()
+_embed_lock = threading.Lock()
+_rerank_lock = threading.Lock()
+
+
+def get_model():
+    global _model
+    if _model is None:
+        with _model_lock:
+            if _model is None:
+                print(f"[embed] loading {MODEL_NAME} (cache={CACHE_DIR}) ...", flush=True)
+                t0 = time.time()
+                _model = TextEmbedding(model_name=MODEL_NAME, cache_dir=CACHE_DIR)
+                print(f"[embed] model ready in {time.time() - t0:.1f}s", flush=True)
+    return _model
+
+
+def get_reranker():
+    global _reranker
+    if _reranker is None:
+        with _rerank_model_lock:
+            if _reranker is None:
+                print(f"[rerank] loading {RERANK_MODEL} (cache={CACHE_DIR}) ...", flush=True)
+                t0 = time.time()
+                threads = max(1, min(8, os.cpu_count() or 4))
+                _reranker = TextCrossEncoder(model_name=RERANK_MODEL, cache_dir=CACHE_DIR, threads=threads)
+                print(f"[rerank] model ready in {time.time() - t0:.1f}s", flush=True)
+    return _reranker
+
+
+def _sigmoid(x: float) -> float:
+    if x >= 0:
+        z = 2.718281828459045 ** (-x)
+        return 1.0 / (1.0 + z)
+    z = 2.718281828459045 ** x
+    return z / (1.0 + z)
+
+
+def prewarm_reranker():
+    """后台预热重排模型，避免首个检索请求承担加载耗时。"""
+    try:
+        get_reranker()
+    except Exception as exc:  # noqa: BLE001
+        print(f"[rerank] prewarm failed (will retry on demand): {exc!r}", flush=True)
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def _send(self, code, payload):
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        if self.path in ("/", "/health"):
+            self._send(200, {
+                "status": "ok",
+                "model": MODEL_NAME,
+                "rerank_model": RERANK_MODEL,
+                "rerank_ready": _reranker is not None,
+            })
+            return
+        if self.path == "/v1/models":
+            self._send(200, {"object": "list", "data": [
+                {"id": MODEL_NAME, "object": "model", "owned_by": "local"},
+                {"id": RERANK_MODEL, "object": "model", "owned_by": "local"},
+            ]})
+            return
+        self._send(404, {"error": {"message": "not found"}})
+
+    def do_POST(self):
+        if self.path.startswith("/v1/embeddings"):
+            self._handle_embeddings()
+        elif self.path.startswith("/v1/rerank"):
+            self._handle_rerank()
+        else:
+            self._send(404, {"error": {"message": "not found"}})
+
+    def _read_json(self):
+        length = int(self.headers.get("Content-Length", 0))
+        return json.loads(self.rfile.read(length) or b"{}")
+
+    def _handle_embeddings(self):
+        try:
+            body = self._read_json()
+            inp = body.get("input")
+            if isinstance(inp, str):
+                texts = [inp]
+            elif isinstance(inp, list):
+                texts = [t if isinstance(t, str) else str(t.get("text", "")) for t in inp]
+            else:
+                texts = []
+            if not texts:
+                self._send(400, {"error": {"message": "input is empty"}})
+                return
+
+            dims = body.get("dimensions")
+            t0 = time.time()
+            with _embed_lock:
+                vectors = list(get_model().embed(texts))
+            out = []
+            for i, v in enumerate(vectors):
+                arr = v.astype("float32")
+                if dims:
+                    d = int(dims)
+                    if 0 < d < arr.shape[0]:
+                        # Matryoshka 截断后重新 L2 归一化
+                        arr = arr[:d]
+                        norm = float((arr * arr).sum() ** 0.5) or 1.0
+                        arr = arr / norm
+                out.append({"object": "embedding", "index": i, "embedding": [round(float(x), 6) for x in arr]})
+
+            print(f"[embed] {len(texts)} texts -> {len(out[0]['embedding'])} dims in {time.time() - t0:.2f}s", flush=True)
+            self._send(200, {
+                "object": "list",
+                "data": out,
+                "model": MODEL_NAME,
+                "usage": {"prompt_tokens": 0, "total_tokens": 0},
+            })
+        except Exception as exc:  # noqa: BLE001
+            print(f"[embed] error: {exc!r}", flush=True)
+            self._send(500, {"error": {"message": str(exc)}})
+
+    def _handle_rerank(self):
+        try:
+            body = self._read_json()
+            query = body.get("query")
+            documents = body.get("documents")
+            if documents is None and isinstance(body.get("input"), dict):
+                # 兼容 Jina / Cohere 风格 {"input": {"query":..., "documents":[...]}}
+                query = body["input"].get("query")
+                documents = body["input"].get("documents")
+            if isinstance(documents, dict):
+                documents = [d.get("text", "") for d in documents]
+            if not query or not isinstance(documents, list) or not documents:
+                self._send(400, {"error": {"message": "query / documents is empty"}})
+                return
+            docs = [str(d) for d in documents]
+            top_n = body.get("top_n")
+            if top_n is None and isinstance(body.get("parameters"), dict):
+                top_n = body["parameters"].get("top_n")
+            top_n = int(top_n) if top_n else len(docs)
+            top_n = max(0, min(top_n, len(docs)))
+
+            t0 = time.time()
+            with _rerank_lock:
+                raw_scores = list(get_reranker().rerank(query, docs))
+            scored = []
+            for i, raw in enumerate(raw_scores):
+                s = _sigmoid(float(raw))
+                scored.append({"index": i, "relevance_score": round(s, 6)})
+            scored.sort(key=lambda x: x["relevance_score"], reverse=True)
+            results = scored[:top_n]
+            print(f"[rerank] {len(docs)} docs top_n={top_n} in {time.time() - t0:.2f}s "
+                  f"score_range=[{results[-1]['relevance_score'] if results else 0:.4f}, "
+                  f"{results[0]['relevance_score'] if results else 0:.4f}]", flush=True)
+            self._send(200, {"model": RERANK_MODEL, "results": results})
+        except Exception as exc:  # noqa: BLE001
+            print(f"[rerank] error: {exc!r}", flush=True)
+            self._send(500, {"error": {"message": str(exc)}})
+
+    def log_message(self, fmt, *args):
+        pass
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+    os.environ.setdefault("FASTEMBED_CACHE_PATH", CACHE_DIR)
+    if os.environ.get("RERANK_PREWARM", "1") not in ("0", "false", "False"):
+        threading.Thread(target=prewarm_reranker, daemon=True).start()
+    print(f"[embed] model={MODEL_NAME} rerank={RERANK_MODEL} cache={CACHE_DIR} port={PORT}", flush=True)
+    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    print(f"[embed] listening http://{HOST}:{PORT}", flush=True)
+    server.serve_forever()

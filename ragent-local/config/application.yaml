@@ -1,0 +1,114 @@
+# ragent 本地部署覆盖配置（通过 --spring.config.additional-location 加载，不改动仓库内文件）
+# 模型分工：
+#   对话/意图/改写/审核：智谱 glm-4-flash-250414 / glm-4-flash（免费档，兜底 glm-4.5-flash）
+#   图片理解（VLM）    ：智谱 glm-4v-flash（免费档）
+#   Embedding          ：本地 retrieval-server 的 Qwen3-Embedding-0.6B（免费、无需 Key，1024 维）
+#   Rerank             ：本地 retrieval-server 的 bge-reranker-v2-m3-int8（免费、无需 Key，sigmoid 分数），失败降级 noop
+
+ai:
+  providers:
+    ollama:
+      url: http://localhost:11434
+      endpoints:
+        chat: /v1/chat/completions
+        embedding: /v1/embeddings
+        rerank: /v1/rerank
+    zhipu:
+      url: https://open.bigmodel.cn
+      api-key: ${ZHIPU_API_KEY:}
+      endpoints:
+        chat: /api/paas/v4/chat/completions
+    siliconflow:
+      url: https://api.siliconflow.cn
+      api-key: ${SILICONFLOW_API_KEY:}
+      endpoints:
+        chat: /v1/chat/completions
+        embedding: /v1/embeddings
+    bailian:
+      url: https://dashscope.aliyuncs.com
+      api-key: ${BAILIAN_API_KEY:}
+      endpoints:
+        chat: /compatible-mode/v1/chat/completions
+        rerank: /api/v1/services/rerank/text-rerank/text-rerank
+        embedding: /compatible-mode/v1/embeddings
+
+  chat:
+    candidates:
+      - id: glm-4-flash-250414
+        provider: zhipu
+        model: glm-4-flash-250414
+      - id: glm-4-flash
+        provider: zhipu
+        model: glm-4-flash
+      - id: glm-flash
+        provider: zhipu
+        model: glm-4.5-flash
+        supports-thinking: true
+    default-tier: standard
+    deep-thinking-tier: deep
+    tiers:
+      fast:
+        candidates: [ glm-4-flash-250414, glm-4-flash, glm-flash ]
+        timeout-ms: 30000
+      standard:
+        candidates: [ glm-4-flash-250414, glm-4-flash, glm-flash ]
+        timeout-ms: 120000
+      deep:
+        candidates: [ glm-flash ]
+        timeout-ms: 180000
+
+  embedding:
+    default-model: qwen3-emb-local
+    candidates:
+      - id: qwen3-emb-local
+        provider: ollama
+        model: qwen3-embedding:0.6b
+        dimension: ${rag.default.dimension}
+        priority: 1
+      - id: bge-m3
+        provider: siliconflow
+        model: BAAI/bge-m3
+        dimension: ${rag.default.dimension}
+        priority: 2
+      - id: qwen3-emb-8b
+        provider: siliconflow
+        model: Qwen/Qwen3-Embedding-8B
+        dimension: ${rag.default.dimension}
+        priority: 3
+
+  rerank:
+    # 对比实验时把这里改成 rerank-noop 并重启后端即可关闭精排（只截断不重排）
+    default-model: rerank-local
+    candidates:
+      - id: rerank-local
+        provider: ollama
+        model: bge-reranker-v2-m3-int8
+        priority: 1
+      - id: rerank-noop
+        provider: noop
+        model: noop
+        priority: 2
+
+  vlm:
+    default-model: glm-4v-flash
+    candidates:
+      - id: glm-4v-flash
+        provider: zhipu
+        model: glm-4v-flash
+
+# 主 Agent（AgentScope ReAct 引擎）的模型，默认配置指向 deepseek，这里切到智谱
+agent:
+  chat:
+    provider: zhipu
+    model: glm-4.5-flash
+    reasoning-effort: ""
+
+# 本机 9000 端口被其它服务占用，RustFS 映射到 19000
+# Embedding / Rerank 使用本地 retrieval-server（embed-server/server.py，端口 11434，fastembed），
+# 数据库中 t_knowledge_vector.embedding 已同步改为 vector(1024)
+rag:
+  default:
+    dimension: 1024
+  storage:
+    s3:
+      endpoint: http://localhost:19000

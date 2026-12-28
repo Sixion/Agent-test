@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "eval_set": "D:\\学习有关\\工作\\项目\\ragent-local\\eval\\eval_set.jsonl",
+    "api": "http://127.0.0.1:9090/api/ragent",
+    "kb_name": "eval_kb",
+    "kb_id": "2137458648438292480",
+    "embedding_model": "qwen3-emb-local"
+  },
+  "summary": {
+    "total": 2,
+    "correct": 2,
+    "accuracy": 100.0,
+    "answer_total": 2,
+    "answer_correct": 2,
+    "answer_accuracy": 100.0,
+    "retrieval_total": 2,
+    "retrieval_hit": 2,
+    "retrieval_hit_rate": 100.0,
+    "citation_rate": 100.0,
+    "refuse_total": 0,
+    "refuse_correct": 0,
+    "refusal_accuracy": 0.0,
+    "avg_latency_s": 5.58,
+    "p95_latency_s": 6.03,
+    "avg_first_token_s": 4.3
+  },
+  "details": [
+    {
+      "id": "s01",
+      "type": "single",
+      "question": "星云计划的标准版每月报价是多少？",
+      "answer": "根据《星云计划内部手册》中的说明，星云计划标准版每月报价为 1999 元。[1](#cite-1)",
+      "expected_doc": "星云计划手册.md",
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划手册.md",
+        "星云计划运维手册.md"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "ok": true,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.13,
+      "first_token_s": 4.5,
+      "turns": null
+    },
+    {
+      "id": "m01",
+      "type": "multi",
+      "question": "星云计划正式版的标准版和企业版，每月价格相差多少元？",
+      "answer": "根据《星云计划内部手册》中的信息，星云计划正式版的标准版每月报价为 1999 元，企业版报价为每月 8999 元。两者每月价格相差 7000 元。",
+      "expected_doc": "星云计划手册.md",
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划手册.md",
+        "星云计划运维手册.md"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "ok": true,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 6.03,
+      "first_token_s": 4.1,
+      "turns": null
+    }
+  ]
+}

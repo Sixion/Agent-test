@@ -1,0 +1,21 @@
+# secrets & local env
+.env
+.token
+*.local
+
+# runtime data / logs
+ragent-local/logs/
+ragent-local/pgdata/
+ragent-local/redisdata/
+ragent-local/rustfsdata/
+ragent-local/embed-server/models/
+ragent-local/embed-server/.venv/
+**/__pycache__/
+*.pyc
+
+# build outputs
+ragent/**/target/
+ragent/frontend/node_modules/
+ragent/frontend/dist/
+ragent/frontend/.vite/
+*.log
