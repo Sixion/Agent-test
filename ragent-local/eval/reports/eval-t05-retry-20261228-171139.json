@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "eval_set": "D:\\学习有关\\工作\\项目\\ragent-local\\eval\\eval_set.jsonl",
+    "api": "http://127.0.0.1:9090/api/ragent",
+    "kb_name": "eval_kb_v3",
+    "kb_id": "2137466625354391552",
+    "embedding_model": "qwen3-emb-local",
+    "ingestion_spec": "{\"maxChars\": 180, \"overlapChars\": 30, \"rowsPerChunk\": 50}",
+    "tag": "t05-retry"
+  },
+  "summary": {
+    "total": 1,
+    "correct": 0,
+    "accuracy": 0.0,
+    "answer_total": 1,
+    "answer_correct": 0,
+    "answer_accuracy": 0.0,
+    "retrieval_total": 1,
+    "retrieval_hit": 0,
+    "retrieval_hit_rate": 0.0,
+    "top1_doc_hit": 0,
+    "top1_doc_accuracy": 0.0,
+    "doc_mrr": 0.0,
+    "avg_source_docs": 0.0,
+    "citation_rate": 0.0,
+    "refuse_total": 0,
+    "refuse_correct": 0,
+    "refusal_accuracy": 0.0,
+    "avg_latency_s": 3.29,
+    "p95_latency_s": 3.29,
+    "avg_first_token_s": 3.29
+  },
+  "details": [
+    {
+      "id": "t05",
+      "type": "multi_turn",
+      "question": "星云计划标准版每月报价是多少？ -> 按年付费呢？",
+      "answer": "未检索到与问题相关的文档内容。",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "source_docs": [],
+      "ordered_source_docs": [],
+      "retrieval_hit": false,
+      "expected_rank": null,
+      "top1_hit": null,
+      "refused": true,
+      "ok": false,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 3.29,
+      "first_token_s": 3.29,
+      "turns": [
+        {
+          "question": "星云计划标准版每月报价是多少？",
+          "answer": "根据资料，星云计划标准版每月报价为 1999 元。",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        },
+        {
+          "question": "按年付费呢？",
+          "answer": "未检索到与问题相关的文档内容。",
+          "sources": []
+        }
+      ]
+    }
+  ]
+}

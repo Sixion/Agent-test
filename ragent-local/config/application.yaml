@@ -47,8 +47,10 @@ ai:
     default-tier: standard
     deep-thinking-tier: deep
     tiers:
+      # 改写/意图等 FAST 档：首选 glm-4-flash（响应快、基本按 JSON 输出）；
+      # 250414 会把改写指令当问答直接作答，glm-4.5-flash 稳定但单次 20s+，只作最后兜底
       fast:
-        candidates: [ glm-4-flash-250414, glm-4-flash, glm-flash ]
+        candidates: [ glm-4-flash, glm-4-flash-250414, glm-flash ]
         timeout-ms: 30000
       standard:
         candidates: [ glm-4-flash-250414, glm-4-flash, glm-flash ]

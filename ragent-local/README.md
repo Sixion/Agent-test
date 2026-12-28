@@ -49,12 +49,14 @@ start-all.bat
 | `scripts\` | `apply_prompt_patch.py`（应用评测人设补丁）、`download_models.py`（预下载模型缓存） |
 | `bin\run-*.bat` | 各服务单独的启动脚本（由 start-all 调用，也可单独运行） |
 | `logs\` | 各服务运行日志 |
-| `eval\` | 评测集（20 条）、语料文档（11 篇）、评测脚本与报告 |
+| `eval\` | 评测集（53 条，覆盖全部 11 篇语料）、语料文档（11 篇）、评测脚本与报告 |
 | `testdoc\` | 冒烟测试用文档 |
 
 ## 模型说明
 
-- 对话 / 意图 / 改写 / 审核：智谱 `glm-4.5-flash`（免费档，按档位配置，标准档优先 `glm-4-flash-250414` / `glm-4-flash`）
+- 对话 / 意图 / 改写 / 审核：智谱免费档 `glm-4-flash-250414` / `glm-4-flash` / `glm-4.5-flash` 按档位配置
+  - `fast` 档（查询改写等）：`glm-4-flash` 优先（快、基本按 JSON 输出）；`glm-4-flash-250414` 会把改写指令当问答直接作答；`glm-4.5-flash` 输出最稳但单次 20 s+，只作最后兜底
+  - `standard` 档（最终回答）：`glm-4-flash-250414` 优先
 - 图片理解：智谱 `glm-4v-flash`（免费档）
 - Embedding：本地 `Qwen/Qwen3-Embedding-0.6B`（fastembed onnx 量化版），**1024 维**，候选 id `qwen3-emb-local`
 - Rerank：本地 `BAAI/bge-reranker-v2-m3-int8`（fastembed CrossEncoder，约 0.57 GB，CPU 推理），候选 id `rerank-local`，失败时自动降级到 `rerank-noop`
@@ -94,8 +96,9 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 
 - 语料：`eval\corpus\` 共 11 篇（3 篇原始手册 + 8 篇同域干扰文档：API 接入、安全合规、定价商务、客户案例、版本记录、移动端、故障排查、数据迁移），180 字分块后共 57 个 chunk
 - 分块参数通过上传接口的 `ingestionSpec` 下发，不传则用系统默认（1024 字）
-- 评测集 `eval\eval_set.jsonl`：单跳 8 / 多跳 5 / 拒答 4 / 多轮 3
-- 指标：检索命中率（expected_doc 是否出现在引用 sources）、Top1 文档准确率（首个引用文档即 expected_doc）、Doc-level MRR、答案关键词准确率、拒答正确率、引用率、平均/P95 耗时、首字耗时
+- 评测集 `eval\eval_set.jsonl`：53 条 = 单跳 24 / 多跳 18 / 拒答 6 / 多轮 5，覆盖全部 11 篇语料（原 20 条只覆盖 3 篇原始文档，新增 33 条覆盖 8 篇扩展文档与 2 个新拒答/多轮场景）
+- 同一事实在多篇文档都有记载时，用 `expected_docs` 声明全部可接受来源（避免把「另一篇也写了」误判为未命中）；`expected_doc` 保留为主来源
+- 指标：检索命中率（任一可接受来源出现在引用 sources）、Top1 文档准确率（首个引用文档属于可接受来源）、Doc-level MRR、答案关键词准确率、拒答正确率、引用率、平均/P95 耗时、首字耗时
 - 报告输出到 `eval\reports\eval-<tag>-<时间>.json` 和 `.md`
 
 ### 基线对比（2026-12-28）
@@ -113,6 +116,33 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 代价是平均延迟 +2.6 s（CPU 推理）；候选池 40 条时单次约 2~3 s，如只追求低延迟可调小 `rag.search.fusion.rerank-candidate-limit`
 - m03 之前漏答「单次最多上传 10 个文件」：通过 `AGENT_MAIN` 补丁（多子问必须逐项作答）修复，复测已通过
 - 评测脚本同步补充了拒答判定词（「未检索到」等）与 Top1 / MRR 指标
+
+### 53 题全覆盖评测（2026-12-28 17:41）
+
+当前配置：11 篇 / 57 chunk / 180-30 分块 / `rerank-local` / `fast` 档 `glm-4-flash`，`AGENT_MAIN` 补丁已升级为「多子问逐项作答 + 比较/差值类计算给出最终结果 + 有依据不得称资料不足」。
+
+| 指标 | 数值 |
+|---|---|
+| 总正确率 | 94.3%（50/53） |
+| 答案准确率（非拒答） | 93.6%（44/47） |
+| 检索命中率 | 100%（47/47） |
+| Top1 文档准确率 | 95.7%（45/47） |
+| Doc-level MRR | 0.9734 |
+| 引用率 | 100% |
+| 拒答正确率 | 100%（6/6） |
+| 平均耗时 / P95 / 首字 | 8.45 s / 12.98 s / 6.85 s |
+
+报告：`eval\reports\eval-local-rerank-53-20261228-174116.md`（另有首次 53 题运行 `eval-local-rerank-53-20261228-171108.md`，52/53）。
+
+三条失败项与根因（均为上游查询改写环节，不是检索/知识库问题）：
+- `m01`（标准版与企业版差价）：检索命中且引用了正确文档，但模型有时只罗列 1999/8999 不给出「相差 7000 元」，属 `glm-4-flash-250414` 回答完整性的偶发波动（单独重测 2 次通过 1 次）
+- `k03`（某理工高校图书馆累计回答次数）：`glm-4-flash` 改写时丢掉「某理工高校图书馆」这一实体，检索不到对应 chunk，模型如实拒答；该题在 `fast` 档换用 `glm-4.5-flash` 时通过
+- `v01`（v1.1 发布日期 + 新增检索能力）：改写返回 `rewrite=发布日期`、`sub_questions=["新增了哪些检索能力"]`，拆分数为 1 导致提问只用 rewrite，回答只给了日期
+- 对照实验：把 `fast` 档切到 `glm-4.5-flash` 后，上述 6 个问题（含多轮）重测 6/6 通过，但平均耗时涨到 20 s+（单条 15~41 s），不适合演示，已改回 `glm-4-flash`
+
+已知限制与待确认的上游改动（涉及 `ragent/` 跟踪文件，需用户确认后才能改）：
+- `MultiQuestionRewriteService` 改写 JSON 解析失败时直接回退到「当前归一化问题」，多轮场景会丢失上下文；且对「拆分后 sub_questions 与 rewrite 不一致」没有校验与重试
+- 建议补丁：解析失败重试 1 次；校验拆分一致性（单条子问且不等于 rewrite 时回退原问题）；多轮解析失败时把上一轮用户问题并入回退查询；单轮问题可直接跳过改写或回退原问题
 
 ## 相对上游的改动（均为新增未跟踪文件，不改上游已有代码）
 

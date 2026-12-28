@@ -242,6 +242,8 @@ def evaluate_item(api: Api, item: dict):
         if name and name not in ordered_docs:
             ordered_docs.append(name)
     expected_doc = item.get("expected_doc")
+    # 同一事实在多篇文档中都有记载时，用 expected_docs 声明所有可接受来源
+    acceptable = list(item.get("expected_docs") or ([expected_doc] if expected_doc else []))
     is_refuse = bool(item.get("refuse"))
 
     if is_refuse:
@@ -251,9 +253,10 @@ def evaluate_item(api: Api, item: dict):
         top1_hit = None
     else:
         ok = keywords_ok(answer, item.get("answer_keywords"))
-        retrieval_hit = (expected_doc in src_docs) if expected_doc else None
-        expected_rank = (ordered_docs.index(expected_doc) + 1) if expected_doc and expected_doc in ordered_docs else None
-        top1_hit = (ordered_docs[0] == expected_doc) if expected_doc and ordered_docs else None
+        retrieval_hit = any(d in src_docs for d in acceptable) if acceptable else None
+        ranks = [ordered_docs.index(d) + 1 for d in acceptable if d in ordered_docs]
+        expected_rank = min(ranks) if ranks else None
+        top1_hit = (ordered_docs[0] in acceptable) if acceptable and ordered_docs else None
 
     return {
         "id": item["id"],
@@ -261,6 +264,7 @@ def evaluate_item(api: Api, item: dict):
         "question": " -> ".join(turns),
         "answer": answer,
         "expected_doc": expected_doc,
+        "expected_docs": acceptable or None,
         "source_docs": src_docs,
         "ordered_source_docs": ordered_docs,
         "retrieval_hit": retrieval_hit,

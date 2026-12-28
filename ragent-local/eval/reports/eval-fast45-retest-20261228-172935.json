@@ -1,0 +1,284 @@
+{
+  "meta": {
+    "eval_set": "D:\\学习有关\\工作\\项目\\ragent-local\\eval\\eval_set.jsonl",
+    "api": "http://127.0.0.1:9090/api/ragent",
+    "kb_name": "eval_kb_v3",
+    "kb_id": "2137466625354391552",
+    "embedding_model": "qwen3-emb-local",
+    "ingestion_spec": "{\"maxChars\": 180, \"overlapChars\": 30, \"rowsPerChunk\": 50}",
+    "tag": "fast45-retest"
+  },
+  "summary": {
+    "total": 6,
+    "correct": 6,
+    "accuracy": 100.0,
+    "answer_total": 6,
+    "answer_correct": 6,
+    "answer_accuracy": 100.0,
+    "retrieval_total": 6,
+    "retrieval_hit": 6,
+    "retrieval_hit_rate": 100.0,
+    "top1_doc_hit": 6,
+    "top1_doc_accuracy": 100.0,
+    "doc_mrr": 1.0,
+    "avg_source_docs": 4.7,
+    "citation_rate": 100.0,
+    "refuse_total": 0,
+    "refuse_correct": 0,
+    "refusal_accuracy": 0.0,
+    "avg_latency_s": 27.62,
+    "p95_latency_s": 41.16,
+    "avg_first_token_s": 26.19
+  },
+  "details": [
+    {
+      "id": "m01",
+      "type": "multi",
+      "question": "星云计划正式版的标准版和企业版，每月价格相差多少元？",
+      "answer": "根据资料，星云计划正式版的标准版每月报价为 1999 元，企业版每月报价为 8999 元。两者每月价格相差 7000 元。",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 20.1,
+      "first_token_s": 19.09,
+      "turns": null
+    },
+    {
+      "id": "t01",
+      "type": "multi_turn",
+      "question": "星云计划的标准版每月报价是多少？ -> 那企业版呢？",
+      "answer": "根据资料，星云计划的企业版每月报价为 8999 元。",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划安全合规白皮书.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划安全合规白皮书.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 36.9,
+      "first_token_s": 36.49,
+      "turns": [
+        {
+          "question": "星云计划的标准版每月报价是多少？",
+          "answer": "星云计划的标准版每月报价为 1999 元。[1](#cite-1)",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划产品FAQ.md"
+          ]
+        },
+        {
+          "question": "那企业版呢？",
+          "answer": "根据资料，星云计划的企业版每月报价为 8999 元。",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划安全合规白皮书.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k03",
+      "type": "single",
+      "question": "某理工高校图书馆使用星云计划一个学期累计回答了多少次提问？",
+      "answer": "某理工高校图书馆使用星云计划一个学期累计回答了 2 万余次提问。[2](#cite-2)",
+      "expected_doc": "星云计划客户成功案例集.md",
+      "expected_docs": [
+        "星云计划客户成功案例集.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划客户成功案例集.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划客户成功案例集.md",
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md",
+        "星云计划产品FAQ.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 15.4,
+      "first_token_s": 14.83,
+      "turns": null
+    },
+    {
+      "id": "k04",
+      "type": "multi",
+      "question": "客户建议推广时第一周先开放给哪些团队？要收集多少个高频问题做验收？",
+      "answer": "1. 根据客户建议，推广星云计划时第一周应先开放给客服与运维团队。[1](#cite-1)\n\n2. 客户建议在推广的第一周收集 20 个高频问题作为验收标准。[1](#cite-1)",
+      "expected_doc": "星云计划客户成功案例集.md",
+      "expected_docs": [
+        "星云计划客户成功案例集.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划客户成功案例集.md",
+        "星云计划手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划客户成功案例集.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划手册.md",
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划运维手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划产品FAQ.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 41.16,
+      "first_token_s": 39.65,
+      "turns": null
+    },
+    {
+      "id": "v01",
+      "type": "multi",
+      "question": "星云计划 v1.1 版本哪天发布？新增了什么检索能力？",
+      "answer": "星云计划 v1.1 版本发布于 2026 年 5 月 20 日。[1](#cite-1)\n\n星云计划 v1.1 版本新增了关键词检索通道，该通道与向量检索结果通过 RRF 融合排序。[1](#cite-1)",
+      "expected_doc": "星云计划版本发布记录.md",
+      "expected_docs": [
+        "星云计划版本发布记录.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划版本发布记录.md",
+        "星云计划产品FAQ.md",
+        "星云计划手册.md",
+        "星云计划API接入指南.md",
+        "星云计划移动端使用指南.md",
+        "星云计划安全合规白皮书.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 25.22,
+      "first_token_s": 21.18,
+      "turns": null
+    },
+    {
+      "id": "t05",
+      "type": "multi_turn",
+      "question": "星云计划标准版每月报价是多少？ -> 按年付费呢？",
+      "answer": "根据资料，星云计划标准版每月报价为 1999 元。按年付费时赠送 2 个月，即支付 10 个月费用可使用 12 个月。[1](#cite-1)",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划产品FAQ.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 26.93,
+      "first_token_s": 25.91,
+      "turns": [
+        {
+          "question": "星云计划标准版每月报价是多少？",
+          "answer": "根据资料，星云计划标准版每月报价为 1999 元。试用期为 30 天，试用期内不收取任何费用。试用结束后可选择标准版或企业版，标准版每月 1999 元，企业版每月 8999 元。按年付费时赠送 2 个月，即支付 10 个月费用可使用 12 个月。正式版购买后 7 天内支持无理由全额退款，超过 7 天按剩余服务天数折算退款。两个版本均可创建多个知识库，账号数为默认配额，可通过增购扩容。发票与合同方面，标准版与企业版均可开具增值税专用发票，税率为 6%。电子合同在付款成功后自动生成，可在控制台的合同中心下载。需要纸质合同的客户可提工单申请，纸质合同一般在 5 个工作日内寄出。渠道折扣方面，同一主体累计采购 5 个及以上知识库授权可享 9 折，累计 10 个及以上可享 85 折。高校与非营利组织凭有效证明可额外申请教育优惠。折扣不叠加，按最优的一档执行。续费与到期提醒方面，系统在到期前 30 天、7 天、1 天分别向管理员发送续费提醒。到期后账号保留 15 天只读期，只读期内可导出知识库文档与问答记录；超过只读期未续费，账号进入停用状态。服务与支持方面，工作时间内（周一至周五 9:00-18:00）可拨打项目支持热线 400-810-2026，非工作时间请提交工单，紧急故障响应时限为 30 分钟。合规资质方面，星云计划于 2026 年 6 月通过网络安全等级保护三级测评，测评范围覆盖问答服务、知识库管理与开放接口。系统每年委托第三方审计机构开展一次合规审计，审计报告向企业版客户提供。账号配额用完后，需要由团队管理员提交扩容申请，审批人默认为林知远。",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划安全合规白皮书.md"
+          ]
+        },
+        {
+          "question": "按年付费呢？",
+          "answer": "根据资料，星云计划标准版每月报价为 1999 元。按年付费时赠送 2 个月，即支付 10 个月费用可使用 12 个月。[1](#cite-1)",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划产品FAQ.md"
+          ]
+        }
+      ]
+    }
+  ]
+}
