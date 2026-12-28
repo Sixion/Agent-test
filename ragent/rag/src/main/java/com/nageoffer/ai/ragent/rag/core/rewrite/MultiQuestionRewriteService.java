@@ -70,6 +70,19 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
         if (!ragConfigProperties.getQueryRewriteEnabled()) {
             return new RewriteResult(normalizedQuestion, ruleBasedSplit(normalizedQuestion));
         }
+        // 单轮（无历史）时不需要改写：没有指代需要消解，多问句直接按标点拆分即可；
+        // 小模型改写单轮问题时偶发丢实体（如「某理工高校图书馆…」）或只保留半个子问，跳过更稳也更省一次模型调用
+        if (CollUtil.isEmpty(selectRewriteHistory(history))) {
+            RewriteResult result = new RewriteResult(normalizedQuestion, ruleBasedSplit(normalizedQuestion));
+            log.info("""
+                    RAG用户问题查询改写+拆分（单轮，跳过改写）：
+                    原始问题：{}
+                    归一化后：{}
+                    子问题：{}
+                    """, userQuestion, normalizedQuestion, result.subQuestions());
+            KnowledgeSearchSpans.rewrite(result, true);
+            return result;
+        }
         return callLLMRewriteAndSplit(normalizedQuestion, userQuestion, history);
     }
 
@@ -80,16 +93,29 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
         List<ChatMessage> rewriteHistory = selectRewriteHistory(history);
         ChatRequest req = buildRewriteRequest(systemPrompt, normalizedQuestion, rewriteHistory);
 
-        // 快速档调用；解析失败或调用失败均用归一化问题兜底（档位内多候选已提供传输容错，不再跨档升级）
-        RewriteResult fallback = new RewriteResult(normalizedQuestion, List.of(normalizedQuestion));
-        RewriteResult result;
-        try {
-            RewriteResult parsed = parseRewriteAndSplit(llmService.chat(req, Tier.FAST));
-            result = parsed != null ? parsed : fallback;
-        } catch (Exception e) {
-            log.warn("查询改写 LLM 调用失败，使用归一化问题兜底", e);
-            KnowledgeSearchSpans.markFailed(e);
-            result = fallback;
+        // 快速档调用：解析/校验失败重试一次，仍失败则用原问题兜底（多轮把上一轮提问并入，避免丢上下文）
+        RewriteResult result = null;
+        for (int attempt = 1; attempt <= 2 && result == null; attempt++) {
+            try {
+                RewriteResult parsed = parseRewriteAndSplit(llmService.chat(req, Tier.FAST));
+                if (parsed == null) {
+                    log.warn("查询改写结果解析失败（第 {} 次尝试）", attempt);
+                } else if (!isConsistent(parsed)) {
+                    log.warn("查询改写拆分结果不一致（第 {} 次尝试）：rewrite={} subQuestions={}",
+                            attempt, parsed.rewrittenQuestion(), parsed.subQuestions());
+                } else {
+                    result = parsed;
+                }
+            } catch (Exception e) {
+                log.warn("查询改写 LLM 调用失败（第 {} 次尝试）", attempt, e);
+                if (attempt == 2) {
+                    KnowledgeSearchSpans.markFailed(e);
+                }
+            }
+        }
+        boolean fallbackUsed = result == null;
+        if (fallbackUsed) {
+            result = fallbackResult(normalizedQuestion, rewriteHistory);
         }
 
         log.info("""
@@ -99,8 +125,73 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
                 改写结果：{}
                 子问题：{}
                 """, originalQuestion, normalizedQuestion, result.rewrittenQuestion(), result.subQuestions());
-        KnowledgeSearchSpans.rewrite(result, result == fallback);
+        KnowledgeSearchSpans.rewrite(result, fallbackUsed);
         return result;
+    }
+
+    /**
+     * 改写不可用时的兜底：单轮直接用归一化问题并按标点拆题；多轮把最近一条历史提问并入，
+     * 避免「那按年付费呢？」这类追问在改写失败后丢掉上下文
+     */
+    private RewriteResult fallbackResult(String normalizedQuestion, List<ChatMessage> history) {
+        String lastUserQuestion = null;
+        for (int i = history.size() - 1; i >= 0; i--) {
+            ChatMessage message = history.get(i);
+            if (message.getRole() == ChatMessage.Role.USER && StrUtil.isNotBlank(message.getContent())) {
+                lastUserQuestion = message.getContent().trim();
+                break;
+            }
+        }
+        if (StrUtil.isBlank(lastUserQuestion)) {
+            return new RewriteResult(normalizedQuestion, ruleBasedSplit(normalizedQuestion));
+        }
+        String merged = lastUserQuestion + " " + normalizedQuestion;
+        return new RewriteResult(merged, List.of(merged));
+    }
+
+    /**
+     * 拆分一致性校验：模型只给出 1 条子问时，它必须与改写后的问题语义一致（至少共享一个中文字符二元组，
+     * 或存在包含关系）。否则说明模型丢掉了原问题的另一半意图，例如把
+     * 「星云计划 v1.1 哪天发布？新增了什么检索能力」改写成 rewrite=发布日期、sub_questions=[新增了哪些检索能力]
+     */
+    private boolean isConsistent(RewriteResult result) {
+        List<String> subs = result.subQuestions();
+        if (subs == null || subs.size() != 1) {
+            return true;
+        }
+        String rewrite = stripPunctuation(result.rewrittenQuestion());
+        String sub = stripPunctuation(subs.get(0));
+        if (rewrite.isEmpty() || sub.isEmpty()) {
+            return false;
+        }
+        if (rewrite.contains(sub) || sub.contains(rewrite)) {
+            return true;
+        }
+        // 覆盖度：较短一方有多少字符出现在较长一方中，容忍虚词/语序差异；过低说明两者各说各的
+        return charCoverage(rewrite, sub) >= 0.75;
+    }
+
+    private String stripPunctuation(String text) {
+        return text == null ? "" : text.replaceAll("[\\s\\p{Punct}，。！？；：、（）【】《》「」『』“”‘’·…—]+", "");
+    }
+
+    private double charCoverage(String a, String b) {
+        java.util.Set<Character> setA = new java.util.HashSet<>();
+        for (char c : a.toCharArray()) {
+            setA.add(c);
+        }
+        java.util.Set<Character> setB = new java.util.HashSet<>();
+        for (char c : b.toCharArray()) {
+            setB.add(c);
+        }
+        int common = 0;
+        for (Character c : setA) {
+            if (setB.contains(c)) {
+                common++;
+            }
+        }
+        int min = Math.min(setA.size(), setB.size());
+        return min == 0 ? 0D : (double) common / min;
     }
 
     /**

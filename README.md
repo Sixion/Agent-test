@@ -2,7 +2,7 @@
 
 本仓库是 [nageoffer/ragent](https://github.com/nageoffer/ragent) 的本地化部署、扩展与评测工程：
 
-- `ragent/`：上游 ragent 源码（Java 21/Spring Boot + React/TypeScript），仅新增两个未跟踪类，不改上游已有代码
+- `ragent/`：上游 ragent 源码（Java 21/Spring Boot + React/TypeScript），新增两个未跟踪类，另对 `MultiQuestionRewriteService.java` 打了一处查询改写稳定性补丁（见文末「相对上游 ragent 的改动」）
 - `ragent-local/`：本地一键部署配置、脚本、语料与评测报告，全部模型走**免费方案**（智谱免费档 + 本地 CPU 推理的 Embedding / Rerank）
 
 ## 快速开始
@@ -37,9 +37,10 @@
 5. **评测集扩到 53 条，覆盖全部 11 篇语料**
    - 在原有 20 条（只覆盖 3 篇原始文档）基础上新增 33 条：覆盖 API 接入、安全合规、定价商务、客户案例、版本记录、移动端、故障排查、数据迁移 8 篇文档，并补 2 个多轮与 1 个新拒答
    - 脚本支持 `expected_docs`（同一事实多篇文档都有记载时声明全部可接受来源，避免误判未命中）
-6. **定位查询改写稳定性问题**
+6. **修复查询改写稳定性问题**
    - `fast` 档首选改为 `glm-4-flash`（`glm-4-flash-250414` 会把改写指令当问答直接作答）
-   - 发现 `glm-4-flash` 改写偶发丢实体/拆分不一致；切到 `glm-4.5-flash` 可 6/6 通过但单条 15~41 s，过慢已改回；上游 `MultiQuestionRewriteService` 的鲁棒性补丁待确认后再改
+   - 定位到 `glm-4-flash` 改写偶发丢实体/拆分不一致；试过切到 `glm-4.5-flash`（6/6 通过但单条 15~41 s，过慢已改回）
+   - 经确认后给上游 `MultiQuestionRewriteService.java` 打补丁：单轮跳过 LLM 改写、解析/校验失败重试 1 次、拆分一致性校验、多轮兜底并入上一轮提问；53 题回归 **53/53 = 100%**，平均耗时 8.45 s → 5.97 s
 
 ## 评测结果
 
@@ -51,20 +52,19 @@
 | 扩语料 11 篇 / 57 chunk + noop rerank | 100% (20/20) | 100% (16/16) | 50.0% (8/16) | 0.7208 | 4.84 s | 7.02 s |
 | 同上 + 本地 rerank | 100% (20/20) | 100% (16/16) | **75.0% (12/16)** | **0.8646** | 7.41 s | 12.99 s |
 
-### 53 条全覆盖评测（当前，本地 rerank + glm-4-flash）
+### 53 条全覆盖评测（当前，本地 rerank + glm-4-flash + 查询改写补丁）
 
 | 指标 | 数值 |
 |---|---|
-| 总正确率 | 94.3%（50/53） |
-| 答案准确率（非拒答） | 93.6%（44/47） |
+| 总正确率 | **100%（53/53）** |
+| 答案准确率（非拒答） | **100%（47/47）** |
 | 检索命中率 | 100%（47/47） |
-| Top1 文档准确率 | 95.7%（45/47） |
-| Doc-level MRR | 0.9734 |
+| Top1 文档准确率 | **100%（47/47）** |
+| Doc-level MRR | **1.0** |
 | 拒答正确率 | 100%（6/6） |
-| 平均耗时 / P95 / 首字 | 8.45 s / 12.98 s / 6.85 s |
+| 平均耗时 / P95 / 首字 | **5.97 s / 8.87 s / 4.57 s** |
 
-三条失败项均源自上游查询改写环节（`glm-4-flash` 改写丢实体/拆分不一致）与回答偶发漏算，详情与待确认的上游补丁建议见 `ragent-local/README.md`。报告位于 `ragent-local/eval/reports/`：
-`eval-local-rerank-53-20261228-174116.md`（53 题主报告）、`eval-noop-rerank-20261228-163822.md`、`eval-local-rerank-20261228-164151.md`（20 题对比）。
+打补丁前为 50/53（94.3%，报告 `eval-local-rerank-53-20261228-174116.md`），三条失败（`m01`/`k03`/`v01`）均为查询改写环节；补丁说明见 `ragent-local/README.md`。当前主报告：`ragent-local/eval/reports/eval-rewrite-fix-53-20261228-182516.md`。
 
 ## 目录结构
 
@@ -87,10 +87,14 @@
 
 ## 相对上游 ragent 的改动
 
-均为新增文件，未修改上游已有代码：
+新增文件（未跟踪）：
 
 - `ragent/infra-ai/src/main/java/com/nageoffer/ai/ragent/infra/chat/ZhipuChatClient.java`：智谱对话客户端（OpenAI 兼容，处理 `thinking:{type:disabled}`）
 - `ragent/infra-ai/src/main/java/com/nageoffer/ai/ragent/infra/rerank/LocalRerankClient.java`：本地 Rerank 客户端（`POST /v1/rerank`）
+
+修改上游已有文件（用户确认后实施）：
+
+- `ragent/rag/src/main/java/com/nageoffer/ai/ragent/rag/core/rewrite/MultiQuestionRewriteService.java`：单轮跳过 LLM 改写（避免丢实体、省一次调用）、改写解析/校验失败重试 1 次、拆分一致性校验（单条子问须与 rewrite 语义一致）、多轮兜底把上一轮提问并入
 
 ## 安全说明
 
