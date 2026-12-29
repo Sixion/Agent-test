@@ -1,6 +1,6 @@
 # ragent 本地部署说明（ragent-local）
 
-本目录是 `ragent/` 的本地运行配置、辅助脚本与评测工程。对上游 `ragent` 仓库只做了两类改动：新增两个未被上游跟踪的客户端类（智谱对话、本地 Rerank），以及对 `MultiQuestionRewriteService.java` 的一处查询改写稳定性补丁（已获用户确认，详见文末「相对上游的改动」）。
+本目录是 `ragent/` 的本地运行配置、辅助脚本与评测工程。对上游 `ragent` 仓库做了新增未跟踪类（智谱对话、本地 Rerank、上下文片段 DTO）以及若干已获用户确认的补丁（查询改写稳定性、限流拒绝回调兜底、finish 事件回传上下文片段，详见文末「相对上游的改动」）。
 
 ## 一键启停
 
@@ -158,7 +158,7 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 评测集 `eval\eval_set.jsonl`：115 条 = 单跳 59 / 多跳 36 / 拒答 10 / 多轮 10，覆盖全部 11 篇语料；原 53 条（单跳 24 / 多跳 18 / 拒答 6 / 多轮 5）保留，新增 62 条覆盖各文档尚未考到的事实（API 错误码/限流/回调、发票合同、安全合规、手册、案例、移动端、故障排查、迁移导出、版本记录、运维监控）与更多拒答/多轮场景；备份在 `.workbuddy/eval_set_53.bak.jsonl`
 - 同一事实在多篇文档都有记载时，用 `expected_docs` 声明全部可接受来源（避免把「另一篇也写了」误判为未命中）；`expected_doc` 保留为主来源
 - Groundedness（答案是否被引用资料支撑）：`run_eval.py` 默认对非拒答题计算「数字事实可溯源率」——剥掉引用角标后，答案中的每个数字 token 是否出现在引用文档的 chunk 原文中（启发式，不考虑计算/换算）；加 `--judge` 再调用智谱 glm-4-flash 做 LLM 裁判，判定答案中是否存在资料外事实（允许同义改写、概括和基于资料数字的简单计算）
-- 证据池口径 `--evidence-pool`：`doc`（默认，引用文档全部启用 chunk，偏宽松但不误伤同文档跨段回答）与 `cited_chunk`（用 SSE `sources[].excerpt` 定位单条 chunk，更严格但可能假阴性——`p01` 的答案依据在同文档另一段，裁判因此误判不支持，实验见下方「SSE 压测与 Rerank 并发闸门实验」）
+- 证据池口径 `--evidence-pool`：`context`（默认，finish 事件 `contextChunks` 回传的实际进入模型的全部 chunk，旧后端自动回退 `doc`）、`doc`（引用文档全部启用 chunk，偏宽松但不误伤同文档跨段回答）与 `cited_chunk`（用 SSE `sources[].excerpt` 定位单条 chunk，更严格但可能假阴性——`p01` 的答案依据在同文档另一段，裁判因此误判不支持）
 - 指标：检索命中率（任一可接受来源出现在引用 sources）、Top1 文档准确率（首个引用文档属于可接受来源）、Doc-level MRR、答案关键词准确率、拒答正确率、引用率、平均/P95 耗时、首字耗时
 - 报告输出到 `eval\reports\eval-<tag>-<时间>.json` 和 `.md`
 
@@ -236,26 +236,34 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 最终回归（`eval-final115-conc2-judge-full-20261229-173608`，文档级证据池 + LLM 裁判）：**115/115**、Top1 105/105、MRR 1.0、拒答 10/10、数字可溯源 97.0%（`m01`/`t05` 计算值、`p12` 自拟示例）、LLM 裁判 100%（104/104，1 条网络超时未计入）、平均 5.40 s / P95 9.26 s / 首字 3.62 s（含裁判调用，耗时口径与纯问答轮不可直接比；同日 GPU 轮 4.79 s）
 - 压测报告：`eval\load_reports\load-before-lockfix-*.md`、`load-after-conc2-*.md`；脚本：`scripts\load_test.py`
 
-#### 限流触发行为实测（发现一个上游缺陷，待确认）
+#### 限流触发行为实测与修复（2026-12-29 18:00）
 
-临时把 `rag.rate-limit.global.max-concurrent` 调成 3、`max-wait-seconds` 调成 2（测完已恢复默认 50/20），并发 10 打 12 个请求：**只有 3 个成功，其余 9 个卡住不返回**（首字 66 s 的 1 个最终成功，其余 8 个到 240 s 客户端超时才断）。后端日志显示：
+临时把 `rag.rate-limit.global.max-concurrent` 调成 3、`max-wait-seconds` 调成 2（测完已恢复默认 50/20），并发 10 打 12 个请求，**修复前**只有 3 个成功，其余 9 个卡住不返回（1 个首字 66 s 后成功，其余 8 个到 240 s 客户端超时才断）。后端日志：
 
 ```
 WARN FairDistributedRateLimiter : [rag:global:chat] onAcquired 提交失败，降级为 timeout 拒绝路径
 WARN FairDistributedRateLimiter : [rag:global:chat] onTimeout(fallback) 提交失败，回调被丢弃
 ```
 
-- 原因：限流回调线程池在突发排队时也满了（`RejectedExecutionException`），超时拒绝回调被丢弃，客户端只收到 `meta` 事件后一直挂起，直到 SSE 超时——不是干净的「排队超时拒绝」响应
-- 结论：默认 50 并发下 20 并发压测不触发该路径；但低配/高并发演示前要避开，或给上游打补丁（回调线程池改有界队列 + CallerRunsPolicy 或同步兜底发送 reject 事件）。属上游代码改动，**待确认后再改**
+- 根因：`chatEntryExecutor` 是 `SynchronousQueue` + `AbortPolicy`、大小等于 max-concurrent；permit 在业务线程 `finally` 里释放时旧任务还没从线程池退出，新获 permit 的请求提交被拒（`RejectedExecutionException`），随后兜底 `submitSafely` 又往同一个满池提交拒绝回调，回调被丢弃 → 客户端只收到 `meta` 后挂起直到 SSE 超时
+- 修复（用户确认，改上游 `FairDistributedRateLimiter.java`）：`submitSafely` 提交失败时降级为**调用线程同步执行**（`onTimeout` 只做落库 + 发 reject/finish/done，开销可控），不再丢回调
+- 修复后复测（同 3 并发 / 2 s 等待，6 个并发请求）：3 个正常完成（`NORMAL`），3 个在 **1.4~1.9 s** 内收到完整 `meta → reject → finish(REJECTED) → done`（文案「系统繁忙，请稍后再试」），不再挂起；默认 50 并发下 20 并发压测仍全部成功
 
-#### 证据池收紧实验（负结果）
+#### 证据池收紧实验与上下文级证据池（2026-12-29 18:00）
 
-`run_eval.py` 新增 `--evidence-pool cited_chunk`：用 SSE `sources[].excerpt`（该文档最高分片段的原文前缀）在文档 chunk 列表里定位出被引用的单条 chunk 作为证据池，替代原来的整篇文档。105 道非拒答题全部成功定位到 chunk（无回退），但：
+`run_eval.py` 现在有三种证据池口径（`--evidence-pool`）：
 
-- `eval-final115-conc2-judge`（cited_chunk）：115/115，但 LLM 裁判只有 103/105（98.1%），未支持 `p01`、`f06`
-- `p01` 是**假阴性**：问题「按年付费优惠」，模型答案正确（赠送 2 个月），但 `sources` 里《定价与商务政策》的 excerpt 是「渠道折扣」那一段，真正含「按年付费赠送 2 个月」的是同文档另一 chunk（模型上下文里有、excerpt 没给），证据池漏掉了它
-- `f06` 是**真问题**：答案自行加了资料中不存在的「文档名称、错误信息」两项，判不支持正确（但文档级证据池下同一裁判又放过了它，说明 LLM 裁判也有波动）
-- 结论：SSE 只暴露文档级来源 + 最高分片段摘录，**重建不出真实 top-10 上下文**；`cited_chunk` 会因同文档跨段而假阴性，默认仍用 `doc` 口径；要真正做上下文级证据池，需要上游在 finish 事件或日志里暴露实际进入上下文的 chunk 列表（属上游改动，待确认）
+| 口径 | 定义 | 评价 |
+|---|---|---|
+| `context`（默认） | finish 事件 `contextChunks` 回传的实际进入模型的全部 chunk（上游补丁），旧后端无该字段时自动回退 `doc` | 最贴近真实上下文；`p01` 的「按年付费赠送 2 个月」在上下文里（同文档两个 chunk 都在），不再假阴性 |
+| `doc` | 引用文档全部启用 chunk 拼接 | 偏宽松，可能把未进入上下文的 chunk 也算证据 |
+| `cited_chunk` | 用 SSE `sources[].excerpt` 定位单条 chunk | 最严格但会假阴性（`p01` 的 excerpt 是「渠道折扣」段，实际依据在同文档另一段） |
+
+- 上游补丁（用户确认）：`StreamChatPipeline` 检索后把 `intentChunks` 中全部 chunk（按文档去重前）去重组装为 `ContextChunk(docName, chunkId, text)`，经 `StreamCallback.onContextChunks` 暂存到 `StreamChatEventHandler`，随 finish 事件 `contextChunks` 字段下发（`@JsonInclude(NON_NULL)`，无上下文时省略，不影响旧前端）
+- 单题验证（`p01`）：finish 返回 10 条上下文片段，包含《定价与商务政策》的「版本与报价」和「渠道折扣」两个 chunk
+- 全量回归（`eval-final115-context-judge-20261229-181703`，`--evidence-pool context --judge`）：**115/115**、Top1 105/105、MRR 1.0、拒答 10/10、数字可溯源 97.0%（`m01`/`t05` 计算值、`p12` 自拟示例）、LLM 裁判 **105/105（100%）**、105 题全部命中上下文证据池（无回退）、平均 4.73 s / P95 8.14 s / 首字 3.08 s（含裁判调用）
+- 注意：`f06` 答案里仍自加了资料中不存在的「文档名称、错误信息」，本次 LLM 裁判却判了支持（同一裁判在 `cited_chunk` 口径下抓到过）——LLM 裁判本身有波动，数字可溯源指标也只抓数字不抓文字断言，这两项都只能作参考，不能当金标准
+- `cited_chunk` 负结果：`eval-final115-conc2-judge`（cited_chunk）115/115，但 LLM 裁判只有 103/105（98.1%），未支持 `p01`（假阴性）与 `f06`（真幻觉：自加资料中不存在的「文档名称、错误信息」）；`f06` 在文档级裁判下又被放过，说明 LLM 裁判本身有波动，证据池口径要配合人工复核
 
 ### Rerank GPU 推理实验（2026-12-29 15:20，历史）
 
@@ -454,4 +462,11 @@ WARN FairDistributedRateLimiter : [rag:global:chat] onTimeout(fallback) 提交�
 | `ragent\rag\src\test\...\rewrite\MultiQuestionRewriteWindowTest.java` | 测试契约同步：原「首轮无历史仍调 LLM 只发 prompt+question」改为「首轮无历史跳过改写、不调模型」；新增「单轮并列子问走 LLM 拆分」「LLM 失败回退规则拆分」两条用例 |
 | `ragent\infra-ai\...\infra\chat\ZhipuChatClient.java` | 智谱对话客户端（处理 `thinking:{type:disabled}` 参数） |
 | `ragent\infra-ai\...\infra\rerank\LocalRerankClient.java` | 本地重排客户端（provider=ollama，`POST /v1/rerank`） |
+| `ragent\framework\...\framework\convention\ContextChunk.java` | 新增未跟踪类：实际进入模型上下文的片段（docName/chunkId/text），随 finish 事件回传 |
+| `ragent\rag\...\rag\service\ratelimit\FairDistributedRateLimiter.java` | **修改上游跟踪文件**（用户确认）：回调线程池拒绝时不再丢弃回调，降级为调用线程同步执行——低并发限流配置下超额请求由「只收到 meta 后挂起」变为 1.4~1.9 s 内收到 `reject`+`finish(REJECTED)`+`done` |
+| `ragent\rag\...\rag\service\ratelimit\ChatQueueLimiter.java` | 适配 `CompletionPayload` 新字段（拒绝事件 `contextChunks` 传 null） |
+| `ragent\rag\...\rag\dto\CompletionPayload.java` | **修改上游跟踪文件**（用户确认）：finish 事件载荷新增 `contextChunks`（NON_NULL，无上下文时省略） |
+| `ragent\infra-ai\...\infra\chat\StreamCallback.java` / `ForwardingStreamCallback.java` | 新增 `onContextChunks` 默认方法并透传 |
+| `ragent\rag\...\rag\service\handler\StreamChatEventHandler.java` | 暂存 `contextChunks` 并写入 finish / cancel 载荷 |
+| `ragent\rag\...\rag\service\pipeline\StreamChatPipeline.java` | 检索后把 `intentChunks` 中全部 chunk 去重组装为 `contextChunks` 回调（在按文档去重前，保留同文档多个片段） |
 | `ragent-local\sql\01_schema.sql` | 本地初始化脚本，向量列改为 `vector(1024)` |

@@ -17,6 +17,7 @@
 
 package com.nageoffer.ai.ragent.infra.chat;
 
+import com.nageoffer.ai.ragent.framework.convention.ContextChunk;
 import com.nageoffer.ai.ragent.framework.convention.GroundingChunk;
 import com.nageoffer.ai.ragent.framework.convention.SourceRef;
 
@@ -93,6 +94,16 @@ public interface StreamCallback {
      * @param chunks grounding 片段列表
      */
     default void onGroundingChunks(List<GroundingChunk> chunks) {
+    }
+
+    /**
+     * 接收实际进入模型上下文的检索片段
+     * <p>
+     * 检索完成后回调一次 由实现方暂存 随完成事件（onComplete）一并下发 默认空实现
+     *
+     * @param chunks 上下文片段列表
+     */
+    default void onContextChunks(List<ContextChunk> chunks) {
     }
 
     /**

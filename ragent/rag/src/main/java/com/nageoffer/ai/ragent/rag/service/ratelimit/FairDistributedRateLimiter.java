@@ -291,7 +291,14 @@ public final class FairDistributedRateLimiter {
             try {
                 req.onAcquiredExecutor().execute(r);
             } catch (Exception ex) {
-                log.warn("[{}] {} 提交失败，回调被丢弃", name, label, ex);
+                // 回调线程池已满时不能丢弃拒绝回调（否则客户端只收到 meta 后挂起直到 SSE 超时），
+                // 降级为在调用线程同步执行（onTimeout 只做落库 + 发送 reject/finish/done，开销可控）
+                log.warn("[{}] {} 提交失败，降级为调用线程同步执行", name, label, ex);
+                try {
+                    r.run();
+                } catch (Exception runEx) {
+                    log.warn("[{}] {} 同步执行失败", name, label, runEx);
+                }
             }
         }
     }

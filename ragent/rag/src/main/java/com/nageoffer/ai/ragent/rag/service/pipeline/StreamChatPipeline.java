@@ -21,6 +21,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.nageoffer.ai.ragent.framework.convention.ChatMessage;
 import com.nageoffer.ai.ragent.framework.convention.ChatRequest;
+import com.nageoffer.ai.ragent.framework.convention.ContextChunk;
 import com.nageoffer.ai.ragent.framework.convention.SourceRef;
 import com.nageoffer.ai.ragent.infra.chat.LLMService;
 import com.nageoffer.ai.ragent.infra.chat.StreamCallback;
@@ -156,6 +157,22 @@ public class StreamChatPipeline {
         return true;
     }
 
+    private List<ContextChunk> assembleContextChunks(RetrievalContext retrievalCtx) {
+        if (retrievalCtx == null || CollUtil.isEmpty(retrievalCtx.getIntentChunks())) {
+            return List.of();
+        }
+        return retrievalCtx.getIntentChunks().values().stream()
+                .filter(CollUtil::isNotEmpty)
+                .flatMap(List::stream)
+                .filter(chunk -> chunk != null && StrUtil.isNotBlank(chunk.getText()))
+                .map(chunk -> new ContextChunk(
+                        StrUtil.blankToDefault(chunk.getDocName(), chunk.getDocId()),
+                        chunk.getId(),
+                        StrUtil.trim(chunk.getText())))
+                .distinct()
+                .toList();
+    }
+
     private RetrievalContext retrieve(StreamChatContext ctx) {
         return retrievalEngine.retrieve(ctx.getSubIntents());
     }
@@ -179,6 +196,8 @@ public class StreamChatPipeline {
 
         // 装配 grounding 片段随消息落库 供答案后推荐追问生成 grounding（不参与 prompt）
         ctx.getCallback().onGroundingChunks(groundingChunksAssembler.assemble(retrievalCtx.getIntentChunks()));
+        // 回传实际进入模型上下文的全部片段（按文档去重前），供评测侧上下文级证据池与链路排查
+        ctx.getCallback().onContextChunks(assembleContextChunks(retrievalCtx));
 
         StreamCancellationHandle handle = streamLLMResponse(
                 ctx.getRewriteResult(),

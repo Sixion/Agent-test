@@ -149,7 +149,7 @@ public class ChatQueueLimiter {
             sender.sendEvent(SSEEventType.REJECT.value(), new MessageDelta(RESPONSE_TYPE, REJECT_MESSAGE));
             sender.sendEvent(SSEEventType.FINISH.value(),
                     new CompletionPayload(String.valueOf(rejectedContext.messageId), rejectedContext.title,
-                            null, ChatMessage.MessageStatus.REJECTED));
+                            null, null, ChatMessage.MessageStatus.REJECTED));
         }
         sender.sendEvent(SSEEventType.DONE.value(), "[DONE]");
         sender.complete();

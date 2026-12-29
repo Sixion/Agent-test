@@ -17,6 +17,7 @@
 
 package com.nageoffer.ai.ragent.infra.chat;
 
+import com.nageoffer.ai.ragent.framework.convention.ContextChunk;
 import com.nageoffer.ai.ragent.framework.convention.GroundingChunk;
 import com.nageoffer.ai.ragent.framework.convention.SourceRef;
 
@@ -69,6 +70,11 @@ public abstract class ForwardingStreamCallback implements StreamCallback {
     @Override
     public final void onGroundingChunks(List<GroundingChunk> chunks) {
         delegate.onGroundingChunks(chunks);
+    }
+
+    @Override
+    public final void onContextChunks(List<ContextChunk> chunks) {
+        delegate.onContextChunks(chunks);
     }
 
     /**

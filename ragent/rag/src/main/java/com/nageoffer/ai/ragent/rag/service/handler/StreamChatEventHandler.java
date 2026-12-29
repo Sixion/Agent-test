@@ -26,6 +26,7 @@ import com.nageoffer.ai.ragent.rag.dto.MetaPayload;
 import com.nageoffer.ai.ragent.rag.enums.SSEEventType;
 import com.nageoffer.ai.ragent.framework.context.UserContext;
 import com.nageoffer.ai.ragent.framework.convention.ChatMessage;
+import com.nageoffer.ai.ragent.framework.convention.ContextChunk;
 import com.nageoffer.ai.ragent.framework.convention.GroundingChunk;
 import com.nageoffer.ai.ragent.framework.convention.SourceRef;
 import com.nageoffer.ai.ragent.framework.web.SseEmitterSender;
@@ -60,6 +61,7 @@ public class StreamChatEventHandler implements StreamCallback {
     private int thinkingDurationSeconds;
     private List<SourceRef> sources;
     private List<GroundingChunk> groundingChunks;
+    private List<ContextChunk> contextChunks;
     private String replyToMessageId;
 
     /**
@@ -133,7 +135,7 @@ public class StreamChatEventHandler implements StreamCallback {
         }
         String title = resolveTitleForEvent();
         String messageIdText = StrUtil.isBlank(messageId) ? null : messageId;
-        return new CompletionPayload(messageIdText, title, sources, ChatMessage.MessageStatus.INTERRUPTED);
+        return new CompletionPayload(messageIdText, title, sources, contextChunks, ChatMessage.MessageStatus.INTERRUPTED);
     }
 
     /**
@@ -178,6 +180,18 @@ public class StreamChatEventHandler implements StreamCallback {
         }
         // 暂存 grounding 片段 随 assistant 消息一并落库 供后续推荐追问生成 grounding
         this.groundingChunks = chunks;
+    }
+
+    @Override
+    public void onContextChunks(List<ContextChunk> chunks) {
+        if (taskManager.isCancelled(taskId)) {
+            return;
+        }
+        if (CollUtil.isEmpty(chunks)) {
+            return;
+        }
+        // 暂存实际进入模型上下文的片段 随 finish 事件回传（供评测上下文级证据池与链路排查）
+        this.contextChunks = chunks;
     }
 
     @Override
@@ -230,7 +244,7 @@ public class StreamChatEventHandler implements StreamCallback {
         String title = resolveTitleForEvent();
         String messageIdText = StrUtil.isBlank(messageId) ? null : messageId;
         sender.sendEvent(SSEEventType.FINISH.value(),
-                new CompletionPayload(messageIdText, title, sources, ChatMessage.MessageStatus.NORMAL));
+                new CompletionPayload(messageIdText, title, sources, contextChunks, ChatMessage.MessageStatus.NORMAL));
         sender.sendEvent(SSEEventType.DONE.value(), "[DONE]");
         taskManager.unregister(taskId);
         sender.complete();

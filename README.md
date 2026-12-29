@@ -2,7 +2,7 @@
 
 本仓库是 [nageoffer/ragent](https://github.com/nageoffer/ragent) 的本地化部署、扩展与评测工程：
 
-- `ragent/`：上游 ragent 源码（Java 21/Spring Boot + React/TypeScript），新增两个未跟踪类，另对 `MultiQuestionRewriteService.java` 打了一处查询改写稳定性补丁（见文末「相对上游 ragent 的改动」）
+- `ragent/`：上游 ragent 源码（Java 21/Spring Boot + React/TypeScript），新增三个未跟踪类（智谱对话、本地 Rerank、上下文片段 DTO），另对查询改写、限流回调兜底、finish 事件上下文片段做了补丁（均经确认，见文末「相对上游 ragent 的改动」）
 - `ragent-local/`：本地一键部署配置、脚本、语料与评测报告，全部模型走**免费方案**（智谱免费档 + 本地 Embedding / Rerank；Rerank 有 CUDA 时自动走 GPU fp16，否则 CPU int8）
 - `docs/interview-guide.md`：面试讲解指南（架构、核心链路、本地化改造、评测数据、踩坑与高频问答）
 
@@ -64,6 +64,10 @@
     - txt / csv / xlsx（Tika / POI，FAST 档）上传→分块→检索→问答全部通过
     - `.docx` 由 `MinerUDocumentParser` 认领，未配置 `MINERU_API_KEY` 时分块 failed；新增 `scripts/convert_to_md.py`（docx→Markdown）实测转换后上传问答通过，高保真仍走 MinerU
     - 证据池收紧实验：`--evidence-pool cited_chunk`（按 SSE excerpt 定位单条 chunk）出现假阴性（`p01` 依据在同文档另一段），默认保留文档级证据池，真正上下文级证据池需上游暴露上下文 chunk 列表
+13. **两处上游补丁：限流拒绝回调兜底 + finish 事件回传上下文片段**
+    - 限流：`FairDistributedRateLimiter.submitSafely` 在线程池拒绝时降级为调用线程同步执行；临时 `max-concurrent=3` 复测，6 并发下 3 个正常完成、3 个在 1.4~1.9 s 内收到完整 `meta → reject → finish(REJECTED) → done`（修复前会挂起到 240 s 客户端超时）
+    - 上下文：`CompletionPayload` 新增 `contextChunks`（实际进入模型的全部 chunk，按文档去重前），`StreamChatPipeline` 组装后经 `StreamCallback.onContextChunks` 回传
+    - 评测脚本 `--evidence-pool` 新增 `context` 并设为默认；全量 `eval-final115-context-judge`：**115/115**、Top1 105/105、MRR 1.0、拒答 10/10、数字可溯源 97.0%、LLM 裁判 105/105、105 题全部命中上下文证据池，平均 4.73 s / P95 8.14 s / 首字 3.08 s（含裁判调用）
 
 ## 评测结果
 
@@ -82,7 +86,7 @@
 | 数字事实可溯源率 | 97.0%（164/169，未溯源：`m01`/`t05` 计算值、`p12` 自拟示例数字） |
 | 平均耗时 / P95 / 首字 | **4.79 s / 8.39 s / 3.09 s** |
 
-主报告：`ragent-local/eval/reports/eval-final115-gpu-20261229-152038.md`（CPU int8 上一轮：`eval-final115-v4-20261229-114738.md`，同为 115/115，平均 7.21 s / P95 11.31 s / 首字 5.52 s，数字可溯源 97.3%）；并发闸门 + LLM 裁判回归：`eval-final115-conc2-judge-full-20261229-173608.md`（115/115、裁判 104/104、平均 5.40 s 含裁判调用）。迭代过程（95.7% → 99.1% → 100% → GPU 4.79 s）与根因分析见 `ragent-local/README.md` 与 `docs/interview-guide.md`。
+主报告：`ragent-local/eval/reports/eval-final115-gpu-20261229-152038.md`（CPU int8 上一轮：`eval-final115-v4-20261229-114738.md`，同为 115/115，平均 7.21 s / P95 11.31 s / 首字 5.52 s，数字可溯源 97.3%）；并发闸门 + 上下文证据池 + LLM 裁判回归：`eval-final115-context-judge-20261229-181703.md`（115/115、裁判 105/105、数字可溯源 97.0%、平均 4.73 s / P95 8.14 s / 首字 3.08 s）。迭代过程（95.7% → 99.1% → 100% → GPU 4.79 s）与根因分析见 `ragent-local/README.md` 与 `docs/interview-guide.md`。
 
 ### 53 条全覆盖评测（历史，本地 rerank + glm-4-flash + 查询改写补丁）
 
@@ -140,11 +144,14 @@ noop 下 `c02`（加密密钥轮换周期）因正确 chunk 未进上下文而�
 
 - `ragent/infra-ai/src/main/java/com/nageoffer/ai/ragent/infra/chat/ZhipuChatClient.java`：智谱对话客户端（OpenAI 兼容，处理 `thinking:{type:disabled}`）
 - `ragent/infra-ai/src/main/java/com/nageoffer/ai/ragent/infra/rerank/LocalRerankClient.java`：本地 Rerank 客户端（`POST /v1/rerank`）
+- `ragent/framework/src/main/java/com/nageoffer/ai/ragent/framework/convention/ContextChunk.java`：实际进入模型上下文的片段（docName/chunkId/text）
 
 修改上游已有文件（用户确认后实施）：
 
 - `ragent/rag/src/main/java/com/nageoffer/ai/ragent/rag/core/rewrite/MultiQuestionRewriteService.java`：单轮跳过 LLM 改写（顿号/逗号并列子问例外，走 `hasParallelSubQuestions` 判定后交给 LLM 拆）、改写解析/校验失败重试 1 次、拆分一致性校验（单条子问须与 rewrite 语义一致）、多轮兜底把上一轮提问并入
 - `ragent/rag/src/test/java/com/nageoffer/ai/ragent/rag/rewrite/MultiQuestionRewriteWindowTest.java`：同步测试契约（首轮无历史改为跳过改写、不调用模型），并新增「单轮并列子问走 LLM 拆分」「LLM 失败回退规则拆分」两条用例
+- `ragent/rag/src/main/java/com/nageoffer/ai/ragent/rag/service/ratelimit/FairDistributedRateLimiter.java`：回调线程池拒绝时降级为调用线程同步执行，避免限流拒绝回调被丢弃导致客户端挂起
+- `ragent/rag/src/main/java/com/nageoffer/ai/ragent/rag/dto/CompletionPayload.java`、`StreamChatEventHandler.java`、`StreamChatPipeline.java`、`ChatQueueLimiter.java`、`ragent/infra-ai/.../StreamCallback.java`、`ForwardingStreamCallback.java`：finish 事件新增 `contextChunks`，回传实际进入模型的全部检索片段（评测上下文级证据池）
 
 ## 安全说明
 

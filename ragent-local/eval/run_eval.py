@@ -303,6 +303,7 @@ def ask(api: Api, question: str, conversation_id: str = None, timeout: int = 240
     first_token = None
     answer_parts, reasoning_parts = [], []
     sources, conv_id, status, rejected = [], conversation_id, None, False
+    context_chunks = []
     events = []
 
     r = requests.get(f"{api.base}/rag/v3/chat", params=params, headers=api.headers(), stream=True, timeout=(15, timeout))
@@ -339,6 +340,7 @@ def ask(api: Api, question: str, conversation_id: str = None, timeout: int = 240
                 reasoning_parts.append(d)
         elif event == "finish":
             sources = obj.get("sources") or sources
+            context_chunks = obj.get("contextChunks") or context_chunks
             status = obj.get("messageStatus") or status
         elif event == "reject":
             rejected = True
@@ -351,6 +353,7 @@ def ask(api: Api, question: str, conversation_id: str = None, timeout: int = 240
         "answer": "".join(answer_parts).strip(),
         "reasoning": "".join(reasoning_parts).strip(),
         "sources": sources or [],
+        "contextChunks": context_chunks or [],
         "conversationId": conv_id,
         "messageStatus": status,
         "rejected": rejected,
@@ -361,7 +364,7 @@ def ask(api: Api, question: str, conversation_id: str = None, timeout: int = 240
 
 
 def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = False, judge_model: str = "glm-4-flash",
-                  evidence_pool: str = "doc"):
+                  evidence_pool: str = "context"):
     turns = item.get("turns") or [item["question"]]
     conv = None
     last = None
@@ -398,14 +401,27 @@ def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = F
         top1_hit = (ordered_docs[0] in acceptable) if acceptable and ordered_docs else None
 
     # ---- groundedness：只对非拒答题 ----
-    # 证据池两种口径：
-    #  doc（默认）：引用文档全部启用 chunk。偏宽松，但不会因为「引用了同文档另一段」而误判（实验记录见 README）
+    # 证据池三种口径：
+    #  context（默认）：finish 事件 contextChunks 回传的实际进入模型的全部 chunk（上游补丁），最贴近真实上下文；
+    #                   旧后端 finish 无该字段时自动回退 doc
+    #  doc：引用文档全部启用 chunk。偏宽松，但不会因为「引用了同文档另一段」而误判（实验记录见 README）
     #  cited_chunk：用 SSE excerpt 定位单条 chunk，更严格；但 excerpt 只是该文档最高分片段，模型可能用了同文档另一段，p01 已证明会假阴性
     numeric_total = numeric_hit = None
     judge_supported = judge_reason = None
     evidence_modes = []
     if not is_refuse and doc_chunks is not None and src_docs:
-        if evidence_pool == "cited_chunk":
+        ctx_chunks = last.get("contextChunks") or []
+        if evidence_pool == "context" and ctx_chunks:
+            texts = []
+            seen = set()
+            for c in ctx_chunks:
+                t = (c.get("text") or "").strip()
+                if t and t not in seen:
+                    seen.add(t)
+                    texts.append(t)
+            evidence = "\n\n".join(texts)
+            evidence_modes = ["context"] * len(texts)
+        elif evidence_pool == "cited_chunk":
             evidence, evidence_modes = build_cited_evidence(last.get("sources"), doc_chunks)
         else:
             evidence = "\n\n".join("\n".join(doc_chunks.get(d, [])) for d in src_docs if doc_chunks.get(d))
@@ -489,7 +505,8 @@ def summarize(results):
         "numeric_support_rate": round(100.0 * num_grounded / num_total, 1) if num_total else None,
         "numeric_unsupported_ids": num_unsupported,
         "evidence_chunk_items": sum(1 for r in results if r.get("evidence_modes") and all(m == "chunk" for m in r["evidence_modes"])),
-        "evidence_doc_fallback_ids": [r["id"] for r in results if r.get("evidence_modes") and any(m != "chunk" for m in r["evidence_modes"])],
+        "evidence_context_items": sum(1 for r in results if r.get("evidence_modes") and all(m == "context" for m in r["evidence_modes"])),
+        "evidence_doc_fallback_ids": [r["id"] for r in results if r.get("evidence_modes") and any(m not in ("chunk", "context") for m in r["evidence_modes"])],
         "judge_total": len(judged),
         "judge_supported": judge_ok,
         "judge_supported_rate": round(100.0 * judge_ok / len(judged), 1) if judged else None,
@@ -583,8 +600,8 @@ def main():
     ap.add_argument("--ids", default="", help="只跑指定 id，逗号分隔，如 s01,t01,r01")
     ap.add_argument("--judge", action="store_true", help="用 LLM 裁判判断答案是否被引用文档支撑（groundedness）")
     ap.add_argument("--judge-model", default="glm-4-flash", help="裁判模型（默认智谱免费档 glm-4-flash）")
-    ap.add_argument("--evidence-pool", choices=["doc", "cited_chunk"], default="doc",
-                    help="groundedness 证据池口径：doc=引用文档全部 chunk（默认）；cited_chunk=按 excerpt 定位单条 chunk（更严格，可能假阴性）")
+    ap.add_argument("--evidence-pool", choices=["context", "doc", "cited_chunk"], default="context",
+                    help="groundedness 证据池口径：context=finish.contextChunks 实际上下文（默认，旧后端回退 doc）；doc=引用文档全部 chunk；cited_chunk=按 excerpt 定位单条 chunk")
     args = ap.parse_args()
     ingestion_spec = json.dumps({
         "maxChars": args.max_chars,
