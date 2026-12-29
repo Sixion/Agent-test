@@ -10,6 +10,7 @@
 环境变量：EMBED_PORT / EMBED_MODEL / RERANK_MODEL / RERANK_PREWARM / FASTEMBED_CACHE_PATH / HF_ENDPOINT
          RERANK_PROVIDER（auto/cuda/cpu，默认 auto：有 CUDA EP 走 GPU）/ RERANK_FP16（auto/1/0）/ RERANK_THREADS / RERANK_BATCH_SIZE
 """
+import contextlib
 import glob
 import json
 import os
@@ -25,6 +26,12 @@ RERANK_MODEL = os.environ.get("RERANK_MODEL", "BAAI/bge-reranker-v2-m3-int8")
 # 试过 8 + 24 线程：单条查询 rerank 略快，但分批改变了量化模型的数值，f07 正确分块精排分从 0.13 掉到 0.1 证据闸门以下被拒答，
 # 且 115 题平均延迟 7.21→8.26s（尾部抖动更大），已回退 64。此开关仅保留作实验用，不要期望是免费的加速
 RERANK_BATCH_SIZE = int(os.environ.get("RERANK_BATCH_SIZE", "64"))
+# 精排并发：原实现用一把全局锁把所有 rerank 串行化。实测（40 候选、并发 20）：
+#   串行(1) avg 1.94s / P95 3.49s；并发 2 → 1.70s / 3.05s；并发 4 → 1.87s / 3.09s；
+#   不限制并发 → 27.5s（同一 CUDA session 并发 run 严重争用，性能雪崩）。
+# 所以不是"去掉锁就快"：ONNX Runtime CUDA 单 session 本身不擅长并发，需要小并发闸门。
+# auto = CUDA 下限制 2、CPU 下保持 1（串行，避免 24 线程×N 过订阅）；也可用环境变量显式指定整数。
+RERANK_MAX_CONCURRENCY = os.environ.get("RERANK_MAX_CONCURRENCY", "auto").strip().lower()
 CACHE_DIR = os.environ.get("FASTEMBED_CACHE_PATH", os.path.join(BASE_DIR, "models"))
 PORT = int(os.environ.get("EMBED_PORT", "11434"))
 HOST = os.environ.get("EMBED_HOST", "127.0.0.1")
@@ -78,7 +85,24 @@ _rerank_status = {"backend": None, "file": None}
 _model_lock = threading.Lock()
 _rerank_model_lock = threading.Lock()
 _embed_lock = threading.Lock()
-_rerank_lock = threading.Lock()
+_rerank_sem = None
+_rerank_sem_lock = threading.Lock()
+
+
+def _rerank_slot():
+    """返回 rerank 并发闸门（auto 时 CUDA 不限并发、CPU 串行）。"""
+    global _rerank_sem
+    if RERANK_MAX_CONCURRENCY in ("auto", ""):
+        limit = 2 if _rerank_status.get("backend") == "CUDA" else 1
+    else:
+        limit = int(RERANK_MAX_CONCURRENCY)
+    if limit <= 0:
+        return contextlib.nullcontext()
+    if _rerank_sem is None:
+        with _rerank_sem_lock:
+            if _rerank_sem is None:
+                _rerank_sem = threading.Semaphore(limit)
+    return _rerank_sem
 
 
 def get_model():
@@ -242,7 +266,7 @@ class Handler(BaseHTTPRequestHandler):
             top_n = max(0, min(top_n, len(docs)))
 
             t0 = time.time()
-            with _rerank_lock:
+            with _rerank_slot():
                 raw_scores = list(get_reranker().rerank(query, docs, batch_size=RERANK_BATCH_SIZE))
             scored = []
             for i, raw in enumerate(raw_scores):

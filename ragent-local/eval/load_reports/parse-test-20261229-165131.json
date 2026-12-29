@@ -1,0 +1,76 @@
+[
+ {
+  "file": "星河项目解析测试手册.docx",
+  "question": "星河项目的数据保留周期是多少天？",
+  "keywords": [
+   "45"
+  ],
+  "doc_id": "2137833787797647360",
+  "ok": false,
+  "error": "RuntimeError('chunk failed for doc 2137833787797647360: None')"
+ },
+ {
+  "file": "星港系统解析测试说明.txt",
+  "question": "星港系统的单点登录协议是什么？",
+  "keywords": [
+   "oauth 2.1",
+   "oauth"
+  ],
+  "doc_id": "2137833797679427584",
+  "status": "success",
+  "chunkCount": 1,
+  "chunk_preview": [
+   "星港系统解析测试说明\n\n星港系统的单点登录协议是 OAuth 2.1，回调地址为 https://sso.example.com/callback。\n星港系统默认会话超时时间为 30 分钟，超时后需要重新登录。"
+  ],
+  "answer": "星港系统的单点登录协议是 OAuth 2.1。 [1](#cite-1)",
+  "sources": [
+   "星港系统解析测试说明.txt",
+   "星云计划移动端使用指南.md",
+   "星云计划产品FAQ.md"
+  ],
+  "hit": true,
+  "ok": true
+ },
+ {
+  "file": "解析测试任务清单.csv",
+  "question": "索引重建任务的负责人是谁？",
+  "keywords": [
+   "李雷"
+  ],
+  "doc_id": "2137833819355590656",
+  "status": "success",
+  "chunkCount": 1,
+  "chunk_preview": [
+   "| 任务名称 | 负责人 | 完成期限 | 优先级 |\n|---|---|---|---|\n| 数据清洗 | 张敏 | 7个工作日 | P1 |\n| 索引重建 | 李雷 | 3个工作日 | P0 |\n| 权限核对 | 王芳 | 5个工作日 "
+  ],
+  "answer": "索引重建任务的负责人是李雷。 \n\n根据《解析测试任务清单.csv》中的信息，索引重建任务的负责人列显示为“李雷”。 [1](#cite-1)",
+  "sources": [
+   "解析测试任务清单.csv",
+   "星云计划运维手册.md",
+   "星云计划运维手册.md"
+  ],
+  "hit": true,
+  "ok": true
+ },
+ {
+  "file": "解析测试配置表.xlsx",
+  "question": "星云测试网关端口是多少？",
+  "keywords": [
+   "18443"
+  ],
+  "doc_id": "2137833853497225216",
+  "status": "success",
+  "chunkCount": 1,
+  "chunk_preview": [
+   "# 解析测试\n\n| 项目 | 值 |\n|---|---|\n| 星云测试网关端口 | 18443 |\n| 星云测试网关超时 | 12 秒 |\n| 星云测试网关负责人 | 陈工 |"
+  ],
+  "answer": "星云测试网关端口是 18443。 [1](#cite-1)",
+  "sources": [
+   "解析测试配置表.xlsx",
+   "星云计划运维手册.md",
+   "星云计划API接入指南.md"
+  ],
+  "hit": true,
+  "ok": true
+ }
+]

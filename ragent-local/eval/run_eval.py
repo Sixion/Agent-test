@@ -183,7 +183,12 @@ def load_zhipu_key():
 
 
 def fetch_doc_chunk_map(api: Api, kb_id: str) -> dict:
-    """docName -> 该文档所有启用 chunk 的正文拼接（文档级证据池，用于 groundedness）。"""
+    """docName -> 该文档所有启用 chunk 列表。
+
+    证据池从「文档级（引用文档全部 chunk）」收紧为「引用片段级」：用 SSE sources 里的 excerpt
+    （该文档最高分片段的原文前缀）在文档 chunk 列表里定位出被引用的那一条 chunk 作为证据；
+    定位失败才回退整篇文档。比原文档级更严格（可能严于模型实际看到的 top-10 上下文，属于保守下界）。
+    """
     docs = api.get(f"/knowledge-base/{kb_id}/docs", {"current": 1, "size": 200})
     out = {}
     for d in (docs or {}).get("records", []):
@@ -195,8 +200,42 @@ def fetch_doc_chunk_map(api: Api, kb_id: str) -> dict:
         except Exception:
             continue
         chunks = [c.get("content") or "" for c in (page or {}).get("records", []) if str(c.get("enabled", "1")) != "0"]
-        out[name] = "\n".join(chunks)
+        out[name] = chunks
     return out
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"\s+", "", text or "")
+
+
+def build_cited_evidence(sources, doc_chunks: dict):
+    """按 sources 的 excerpt 定位被引用的 chunk，返回 (证据文本, 模式列表, 是否全部命中 chunk)。"""
+    parts, modes, seen = [], [], set()
+    for s in sources or []:
+        name = s.get("docName")
+        chunks = (doc_chunks or {}).get(name) or []
+        if not chunks:
+            continue
+        excerpt = (s.get("excerpt") or "").strip().rstrip(".…").strip()
+        probe = _squash(excerpt)[:60]
+        matched = None
+        if probe:
+            for c in chunks:
+                if probe in _squash(c):
+                    matched = c
+                    break
+        if matched:
+            modes.append("chunk")
+            if matched not in seen:
+                seen.add(matched)
+                parts.append(matched)
+        else:
+            modes.append("doc")
+            for c in chunks:
+                if c not in seen:
+                    seen.add(c)
+                    parts.append(c)
+    return "\n\n".join(parts), modes
 
 
 def clean_answer(answer: str) -> str:
@@ -321,7 +360,8 @@ def ask(api: Api, question: str, conversation_id: str = None, timeout: int = 240
     }
 
 
-def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = False, judge_model: str = "glm-4-flash"):
+def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = False, judge_model: str = "glm-4-flash",
+                  evidence_pool: str = "doc"):
     turns = item.get("turns") or [item["question"]]
     conv = None
     last = None
@@ -357,11 +397,19 @@ def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = F
         expected_rank = min(ranks) if ranks else None
         top1_hit = (ordered_docs[0] in acceptable) if acceptable and ordered_docs else None
 
-    # ---- groundedness：只对非拒答题，用实际引用文档的 chunk 全文作证据池 ----
+    # ---- groundedness：只对非拒答题 ----
+    # 证据池两种口径：
+    #  doc（默认）：引用文档全部启用 chunk。偏宽松，但不会因为「引用了同文档另一段」而误判（实验记录见 README）
+    #  cited_chunk：用 SSE excerpt 定位单条 chunk，更严格；但 excerpt 只是该文档最高分片段，模型可能用了同文档另一段，p01 已证明会假阴性
     numeric_total = numeric_hit = None
     judge_supported = judge_reason = None
+    evidence_modes = []
     if not is_refuse and doc_chunks is not None and src_docs:
-        evidence = "\n\n".join(doc_chunks.get(d, "") for d in src_docs if doc_chunks.get(d))
+        if evidence_pool == "cited_chunk":
+            evidence, evidence_modes = build_cited_evidence(last.get("sources"), doc_chunks)
+        else:
+            evidence = "\n\n".join("\n".join(doc_chunks.get(d, [])) for d in src_docs if doc_chunks.get(d))
+            evidence_modes = ["doc"] * len(src_docs)
         if evidence:
             numeric_total, numeric_hit = numeric_grounded(answer, evidence)
             if judge:
@@ -385,6 +433,7 @@ def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = F
         "ok": bool(ok),
         "numeric_total": numeric_total,
         "numeric_grounded": numeric_hit,
+        "evidence_modes": evidence_modes,
         "judge_supported": judge_supported,
         "judge_reason": judge_reason,
         "messageStatus": last.get("messageStatus"),
@@ -439,6 +488,8 @@ def summarize(results):
         "numeric_grounded_tokens": num_grounded,
         "numeric_support_rate": round(100.0 * num_grounded / num_total, 1) if num_total else None,
         "numeric_unsupported_ids": num_unsupported,
+        "evidence_chunk_items": sum(1 for r in results if r.get("evidence_modes") and all(m == "chunk" for m in r["evidence_modes"])),
+        "evidence_doc_fallback_ids": [r["id"] for r in results if r.get("evidence_modes") and any(m != "chunk" for m in r["evidence_modes"])],
         "judge_total": len(judged),
         "judge_supported": judge_ok,
         "judge_supported_rate": round(100.0 * judge_ok / len(judged), 1) if judged else None,
@@ -532,6 +583,8 @@ def main():
     ap.add_argument("--ids", default="", help="只跑指定 id，逗号分隔，如 s01,t01,r01")
     ap.add_argument("--judge", action="store_true", help="用 LLM 裁判判断答案是否被引用文档支撑（groundedness）")
     ap.add_argument("--judge-model", default="glm-4-flash", help="裁判模型（默认智谱免费档 glm-4-flash）")
+    ap.add_argument("--evidence-pool", choices=["doc", "cited_chunk"], default="doc",
+                    help="groundedness 证据池口径：doc=引用文档全部 chunk（默认）；cited_chunk=按 excerpt 定位单条 chunk（更严格，可能假阴性）")
     args = ap.parse_args()
     ingestion_spec = json.dumps({
         "maxChars": args.max_chars,
@@ -566,7 +619,8 @@ def main():
     results = []
     for idx, item in enumerate(items, 1):
         try:
-            res = evaluate_item(api, item, doc_chunks=doc_chunks, judge=args.judge, judge_model=args.judge_model)
+            res = evaluate_item(api, item, doc_chunks=doc_chunks, judge=args.judge, judge_model=args.judge_model,
+                                evidence_pool=args.evidence_pool)
         except Exception as exc:  # noqa: BLE001
             res = {
                 "id": item["id"], "type": item.get("type"),
@@ -595,6 +649,7 @@ def main():
         "embedding_model": args.embedding_model,
         "ingestion_spec": ingestion_spec,
         "tag": args.tag,
+        "evidence_pool": args.evidence_pool,
         "judge": args.judge,
         "judge_model": args.judge_model if args.judge else None,
     }

@@ -48,7 +48,7 @@ start-all.bat
 | `docker-compose.yaml` | 依赖容器：PostgreSQL(pgvector pg17) / Redis / RustFS / RocketMQ 5.2 |
 | `sql\` | 数据库初始化脚本（已改为 `vector(1024)`，对应本地 Embedding 模型维度） |
 | `embed-server\` | 本地免费 Retrieval 服务（fastembed）：`/v1/embeddings` + `/v1/rerank`，端口 11434；`requirements.txt` 列依赖 |
-| `scripts\` | `apply_prompt_patch.py`（应用评测人设补丁）、`download_models.py`（预下载模型缓存）、`prepare_rerank_fp16.py`（下载 GPU 精排用 fp16 权重） |
+| `scripts\` | `apply_prompt_patch.py`（应用评测人设补丁）、`download_models.py`（预下载模型缓存）、`prepare_rerank_fp16.py`（下载 GPU 精排用 fp16 权重）、`load_test.py`（SSE 并发压测）、`convert_to_md.py`（docx 转 Markdown 兜底，绕过未配置的 MinerU） |
 | `bin\run-*.bat` | 各服务单独的启动脚本（由 start-all 调用，也可单独运行） |
 | `logs\` | 各服务运行日志 |
 | `eval\` | 评测集（115 条，覆盖全部 11 篇语料）、语料文档（11 篇）、评测脚本与报告 |
@@ -79,6 +79,7 @@ GET  /health          查看模型名与 rerank 是否已预热
   - 可选开启 GPU（本机 RTX 5070 Laptop 8 GB，实测有效）：`embed-server\.venv\Scripts\python.exe -m pip install onnxruntime-gpu==1.32.0 nvidia-cuda-runtime==13.3.29 nvidia-cublas==13.3.0.5 nvidia-cudnn-cu13==9.29.0.40 nvidia-cufft nvidia-curand nvidia-cuda-nvrtc==13.3.33`，再执行 `embed-server\.venv\Scripts\python.exe scripts\prepare_rerank_fp16.py` 下载 fp16 权重（约 1.1 GB）到 `embed-server\models\rerank-fp16`；重启 `run-embed.bat` 后看日志 `backend=CUDA model=fp16` 即生效。未装 GPU 版 onnxruntime 时 `auto` 自动退回 CPU int8，行为与之前完全一致
   - ONNX Runtime 1.27+ 的 PyPI GPU 轮子默认按 CUDA 13.0 + cuDNN 9 构建；Windows 下 `server.py` 启动时会自动把 `site-packages\nvidia\*\bin`（含 `cu13\bin\x86_64`、`cudnn\bin`）加入 DLL 搜索路径
 - Rerank 推理线程数（仅 CPU 后端有效）：环境变量 `RERANK_THREADS`，默认 `min(24, CPU 核数)`；如需临时覆盖，在启动前 `set RERANK_THREADS=16` 再运行 `bin\run-embed.bat`
+- Rerank 并发闸门：环境变量 `RERANK_MAX_CONCURRENCY`，默认 `auto`（CUDA 下限制 2 并发、CPU 下串行 1）；实测不限制并发会让同一 CUDA session 严重争用（并发 20 时 0.2 s → 27.5 s），所以不要设成 0，详见下方「SSE 压测与 Rerank 并发闸门实验」
 
 #### Rerank 推理线程数调优（2026-12-28）
 
@@ -121,6 +122,22 @@ GET  /health          查看模型名与 rerank 是否已预热
 - `rerank-local`：本地精排（默认）
 - `rerank-noop`：关闭精排，只做截断（改完需重启后端）
 
+## 文档解析链路实测（2026-12-29）
+
+用 `testdoc\parse_test\` 下 4 份测试文档（各含唯一事实）实测「上传 → 解析 → 分块 → 向量 → 检索 → 引用回答」，测试库 `parse_test_kb` 用完即删（软删）：
+
+| 格式 | 解析器 | 分块 | 问答验证 | 结果 |
+|---|---|---|---|---|
+| `.txt` | Tika（FAST 档） | 1 chunk | 「单点登录协议」→ OAuth 2.1，Top1 命中 | 通过 |
+| `.csv` | Tika（FAST 档，转表格） | 1 chunk | 「索引重建负责人」→ 李雷，Top1 命中 | 通过 |
+| `.xlsx` | POI（FAST 档） | 1 chunk | 「测试网关端口」→ 18443，Top1 命中 | 通过 |
+| `.docx` | **MinerU（FAST 档认领 doc/docx/ppt/pptx/pdf）** | 失败 | — | 失败：`MinerU api-key 未配置,请设置环境变量 MINERU_API_KEY` |
+
+- 根因：`ParserRegistry` 里 docx / doc / ppt / pptx / pdf 这些版面型格式由 `MinerUDocumentParser` 认领（FAST 档），没有配置 `MINERU_API_KEY` 时文档分块任务直接 failed（`errorMessage` 明确提示）
+- 兜底方案：`scripts\convert_to_md.py 输入.docx [输出.md]` 用 python-docx 把标题/正文/列表/表格转成 Markdown，再上传 `.md`——已用测试手册实测：转换后上传、分块（1 chunk）、提问「数据保留周期」回答 45 天且 Top1 命中该文档；高保真（图片、复杂版式、公式、扫描件 PDF）仍需部署 MinerU 或配置 API Key
+- 顺带发现：知识库删除是软删（`deleted=1`），**同名重建会报 `B000001 系统执行出错`**（唯一约束冲突），换一个名字即可（如 `parse_test_kb_md`）
+- 面试可讲点：解析不是"支持所有格式"，而是按 MIME × 档位（FAST 本地零成本 / FIDELITY 外部 MinerU）路由；没有外部 Key 时明确失败而不是静默产出空内容，本地演示用 Markdown/TXT/CSV/XLSX + docx 预转换覆盖
+
 ## 评测
 
 ```bat
@@ -141,6 +158,7 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 评测集 `eval\eval_set.jsonl`：115 条 = 单跳 59 / 多跳 36 / 拒答 10 / 多轮 10，覆盖全部 11 篇语料；原 53 条（单跳 24 / 多跳 18 / 拒答 6 / 多轮 5）保留，新增 62 条覆盖各文档尚未考到的事实（API 错误码/限流/回调、发票合同、安全合规、手册、案例、移动端、故障排查、迁移导出、版本记录、运维监控）与更多拒答/多轮场景；备份在 `.workbuddy/eval_set_53.bak.jsonl`
 - 同一事实在多篇文档都有记载时，用 `expected_docs` 声明全部可接受来源（避免把「另一篇也写了」误判为未命中）；`expected_doc` 保留为主来源
 - Groundedness（答案是否被引用资料支撑）：`run_eval.py` 默认对非拒答题计算「数字事实可溯源率」——剥掉引用角标后，答案中的每个数字 token 是否出现在引用文档的 chunk 原文中（启发式，不考虑计算/换算）；加 `--judge` 再调用智谱 glm-4-flash 做 LLM 裁判，判定答案中是否存在资料外事实（允许同义改写、概括和基于资料数字的简单计算）
+- 证据池口径 `--evidence-pool`：`doc`（默认，引用文档全部启用 chunk，偏宽松但不误伤同文档跨段回答）与 `cited_chunk`（用 SSE `sources[].excerpt` 定位单条 chunk，更严格但可能假阴性——`p01` 的答案依据在同文档另一段，裁判因此误判不支持，实验见下方「SSE 压测与 Rerank 并发闸门实验」）
 - 指标：检索命中率（任一可接受来源出现在引用 sources）、Top1 文档准确率（首个引用文档属于可接受来源）、Doc-level MRR、答案关键词准确率、拒答正确率、引用率、平均/P95 耗时、首字耗时
 - 报告输出到 `eval\reports\eval-<tag>-<时间>.json` 和 `.md`
 
@@ -189,7 +207,57 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 全量：115/115、Top1 105/105、MRR 1.0、拒答 10/10
 - 代价：平均耗时 +0.66 s、P95 +1.79 s、首字 +0.67 s（召回/精排候选 20→40，另 `p02`/`k05`/`o05` 多一次 FAST 档拆分调用）
 
-### Rerank GPU 推理实验（2026-12-29 15:20，当前）
+### SSE 并发压测与 Rerank 并发闸门实验（2026-12-29 17:00，当前）
+
+用 `scripts\load_test.py` 对 `/rag/v3/chat` 做 SSE 并发压测（每档 20 个请求，轮流取评测集单跳/多跳题；无缓存，全部走真实链路）：
+
+| 并发 | 请求 | 成功 | 错误率 | 首字均值 | 首字 P95 | 总耗时均值 | 总耗时 P95 | 墙钟 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 20 | 20/20 | 0% | 3.50 s | 4.59 s | 5.07 s | 8.29 s | 101.4 s |
+| 5 | 20 | 20/20 | 0% | 3.11 s | 3.75 s | 4.73 s | 7.08 s | 20.0 s |
+| 10 | 20 | 20/20 | 0% | 3.87 s | 4.57 s | 5.50 s | 7.20 s | 12.5 s |
+| 20 | 20 | 20/20 | 0% | 5.32 s | 7.83 s | 6.83 s | 9.29 s | 11.2 s |
+
+- 并发 20 仍全部成功（后端聊天限流默认 `max-concurrent=50`、`max-wait=20s`，未触发排队拒绝）
+- 并发 20 比并发 1 首字 +1.8 s、总耗时 +1.8 s，主要来自下游共享资源排队；智谱免费档 API 波动大，单次数字噪声明显
+
+**定位到的真瓶颈：本地 rerank 的全局锁**。`server.py` 原来用一把 `threading.Lock` 把所有 `/v1/rerank` 串行化。直接压 `/v1/rerank`（40 候选，单次约 0.19 s），并发 20 时单请求均值 1.94 s、P95 3.49 s，墙钟 3.7 s ≈ 20×0.185 s，完全是排队。但**去掉锁不是答案**：
+
+| `RERANK_MAX_CONCURRENCY` | 并发 1 均值 | 并发 5 均值 | 并发 10 均值 | 并发 20 均值 / P95 | 并发 20 墙钟 |
+|---|---|---|---|---|---|
+| 1（原全局锁） | 0.195 s | 0.844 s | 1.438 s | 1.942 s / 3.486 s | 3.70 s |
+| **2（新默认，CUDA）** | **0.197 s** | **0.818 s** | **1.377 s** | **1.698 s / 3.052 s** | **3.08 s** |
+| 4 | 0.194 s | 0.904 s | 1.419 s | 1.869 s / 3.094 s | 3.13 s |
+| 不限制（0） | 0.185 s | 1.187 s | 1.900 s | **27.549 s / 28.065 s** | 28.09 s |
+
+- 同一 CUDA session 并发 `run` 会严重争用：不限制并发时并发 20 从 0.2 s 雪崩到 27.5 s；所以不是"把锁去掉就快"，而是用小并发闸门（信号量）限流
+- 最终默认 `auto`：CUDA 下限制 **2** 并发，CPU 下保持 **1**（串行，避免 24 线程 × N 过订阅）；可用 `RERANK_MAX_CONCURRENCY` 覆盖
+- 并发 20 下 rerank 均值 −13%、P95 −12%；但端到端 SSE 压测（并发 2 闸门配置）20 并发总耗时均值 6.83→6.44 s，首字 P95 反而 7.83→8.52 s（智谱 API 波动主导，提升不明显，不夸大为端到端收益）
+- 最终回归（`eval-final115-conc2-judge-full-20261229-173608`，文档级证据池 + LLM 裁判）：**115/115**、Top1 105/105、MRR 1.0、拒答 10/10、数字可溯源 97.0%（`m01`/`t05` 计算值、`p12` 自拟示例）、LLM 裁判 100%（104/104，1 条网络超时未计入）、平均 5.40 s / P95 9.26 s / 首字 3.62 s（含裁判调用，耗时口径与纯问答轮不可直接比；同日 GPU 轮 4.79 s）
+- 压测报告：`eval\load_reports\load-before-lockfix-*.md`、`load-after-conc2-*.md`；脚本：`scripts\load_test.py`
+
+#### 限流触发行为实测（发现一个上游缺陷，待确认）
+
+临时把 `rag.rate-limit.global.max-concurrent` 调成 3、`max-wait-seconds` 调成 2（测完已恢复默认 50/20），并发 10 打 12 个请求：**只有 3 个成功，其余 9 个卡住不返回**（首字 66 s 的 1 个最终成功，其余 8 个到 240 s 客户端超时才断）。后端日志显示：
+
+```
+WARN FairDistributedRateLimiter : [rag:global:chat] onAcquired 提交失败，降级为 timeout 拒绝路径
+WARN FairDistributedRateLimiter : [rag:global:chat] onTimeout(fallback) 提交失败，回调被丢弃
+```
+
+- 原因：限流回调线程池在突发排队时也满了（`RejectedExecutionException`），超时拒绝回调被丢弃，客户端只收到 `meta` 事件后一直挂起，直到 SSE 超时——不是干净的「排队超时拒绝」响应
+- 结论：默认 50 并发下 20 并发压测不触发该路径；但低配/高并发演示前要避开，或给上游打补丁（回调线程池改有界队列 + CallerRunsPolicy 或同步兜底发送 reject 事件）。属上游代码改动，**待确认后再改**
+
+#### 证据池收紧实验（负结果）
+
+`run_eval.py` 新增 `--evidence-pool cited_chunk`：用 SSE `sources[].excerpt`（该文档最高分片段的原文前缀）在文档 chunk 列表里定位出被引用的单条 chunk 作为证据池，替代原来的整篇文档。105 道非拒答题全部成功定位到 chunk（无回退），但：
+
+- `eval-final115-conc2-judge`（cited_chunk）：115/115，但 LLM 裁判只有 103/105（98.1%），未支持 `p01`、`f06`
+- `p01` 是**假阴性**：问题「按年付费优惠」，模型答案正确（赠送 2 个月），但 `sources` 里《定价与商务政策》的 excerpt 是「渠道折扣」那一段，真正含「按年付费赠送 2 个月」的是同文档另一 chunk（模型上下文里有、excerpt 没给），证据池漏掉了它
+- `f06` 是**真问题**：答案自行加了资料中不存在的「文档名称、错误信息」两项，判不支持正确（但文档级证据池下同一裁判又放过了它，说明 LLM 裁判也有波动）
+- 结论：SSE 只暴露文档级来源 + 最高分片段摘录，**重建不出真实 top-10 上下文**；`cited_chunk` 会因同文档跨段而假阴性，默认仍用 `doc` 口径；要真正做上下文级证据池，需要上游在 finish 事件或日志里暴露实际进入上下文的 chunk 列表（属上游改动，待确认）
+
+### Rerank GPU 推理实验（2026-12-29 15:20，历史）
 
 本机有 NVIDIA GeForce RTX 5070 Laptop GPU（8 GB 显存），尝试把本地精排从 CPU 挪到 GPU。结论：**int8 量化模型上 GPU 几乎没收益，换 fp16 权重后单次精排快约 10 倍**。
 

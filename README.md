@@ -55,6 +55,15 @@
 10. **Rerank 上 GPU：int8 没收益，fp16 提速约 12 倍**
     - 实测 int8 量化模型在 CUDA / DirectML 下大量算子回退 CPU（4.76→4.37 / 4.27 s，仅 ~8%），换同仓库 fp16 权重走 CUDA 13 + onnxruntime-gpu 1.32 后，40 候选单次精排 1.3~1.9 s → 0.10~0.15 s（3 条查询中位合计 4.76→0.38 s）
     - 只改本地 `embed-server/server.py`（自动选 CUDA fp16 / 回退 CPU int8）并新增 `scripts/prepare_rerank_fp16.py`；全量 115 题回归仍 **115/115**，平均耗时 7.21→4.79 s、P95 11.31→8.39 s、首字 5.52→3.09 s
+11. **SSE 并发压测与 rerank 并发闸门（反直觉实验）**
+    - 新增 `scripts/load_test.py`：并发 1/5/10/20 各 20 请求全部成功、错误率 0%，并发 20 首字 5.32 s / 总耗时 6.83 s（并发 1 为 3.50 / 5.07 s）
+    - 定位 rerank 全局锁：并发 20 单请求 0.19→1.94 s；但直接去锁让同一 CUDA session 争用雪崩到 27.5 s，改为信号量（CUDA 限 2 并发、CPU 串行），并发 20 精排均值 1.94→1.70 s（−13%）、P95 −12%；端到端收益被免费档 API 波动掩盖，如实记录
+    - 最终回归 `eval-final115-conc2-judge-full`：115/115、Top1 105/105、MRR 1.0、拒答 10/10、数字可溯源 97.0%、LLM 裁判 104/104（100%，1 条网络超时未计入）
+    - 限流实测（临时 `max-concurrent=3`）发现上游缺陷：突发排队时回调线程池也满，超时拒绝回调被丢弃，客户端只收到 `meta` 就挂起；默认 50 并发不触发，修复待确认
+12. **解析链路实测与 docx 兜底**
+    - txt / csv / xlsx（Tika / POI，FAST 档）上传→分块→检索→问答全部通过
+    - `.docx` 由 `MinerUDocumentParser` 认领，未配置 `MINERU_API_KEY` 时分块 failed；新增 `scripts/convert_to_md.py`（docx→Markdown）实测转换后上传问答通过，高保真仍走 MinerU
+    - 证据池收紧实验：`--evidence-pool cited_chunk`（按 SSE excerpt 定位单条 chunk）出现假阴性（`p01` 依据在同文档另一段），默认保留文档级证据池，真正上下文级证据池需上游暴露上下文 chunk 列表
 
 ## 评测结果
 
@@ -73,7 +82,7 @@
 | 数字事实可溯源率 | 97.0%（164/169，未溯源：`m01`/`t05` 计算值、`p12` 自拟示例数字） |
 | 平均耗时 / P95 / 首字 | **4.79 s / 8.39 s / 3.09 s** |
 
-主报告：`ragent-local/eval/reports/eval-final115-gpu-20261229-152038.md`（CPU int8 上一轮：`eval-final115-v4-20261229-114738.md`，同为 115/115，平均 7.21 s / P95 11.31 s / 首字 5.52 s，数字可溯源 97.3%）。迭代过程（95.7% → 99.1% → 100% → GPU 4.79 s）与根因分析见 `ragent-local/README.md` 与 `docs/interview-guide.md`。
+主报告：`ragent-local/eval/reports/eval-final115-gpu-20261229-152038.md`（CPU int8 上一轮：`eval-final115-v4-20261229-114738.md`，同为 115/115，平均 7.21 s / P95 11.31 s / 首字 5.52 s，数字可溯源 97.3%）；并发闸门 + LLM 裁判回归：`eval-final115-conc2-judge-full-20261229-173608.md`（115/115、裁判 104/104、平均 5.40 s 含裁判调用）。迭代过程（95.7% → 99.1% → 100% → GPU 4.79 s）与根因分析见 `ragent-local/README.md` 与 `docs/interview-guide.md`。
 
 ### 53 条全覆盖评测（历史，本地 rerank + glm-4-flash + 查询改写补丁）
 
@@ -120,7 +129,7 @@ noop 下 `c02`（加密密钥轮换周期）因正确 chunk 未进上下文而�
     ├── config/            # application.yaml 覆盖配置、prompt 补丁
     ├── embed-server/      # 本地 Embedding + Rerank 服务（fastembed）
     ├── eval/              # 语料（11 篇）、评测集（115 条）、run_eval.py、reports/
-    ├── scripts/           # apply_prompt_patch.py、download_models.py、prepare_rerank_fp16.py
+    ├── scripts/           # apply_prompt_patch.py、download_models.py、prepare_rerank_fp16.py、load_test.py、convert_to_md.py
     ├── sql/               # 初始化 SQL（vector(1024)）
     └── docker-compose.yaml
 ```
