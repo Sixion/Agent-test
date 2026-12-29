@@ -8,9 +8,12 @@
 全程 CPU 运行、无需 API Key；模型首次运行时下载到 embed-server/models（可用 HF_ENDPOINT 指定镜像）。
 启动：.venv/Scripts/python.exe server.py   （默认监听 127.0.0.1:11434）
 环境变量：EMBED_PORT / EMBED_MODEL / RERANK_MODEL / RERANK_PREWARM / FASTEMBED_CACHE_PATH / HF_ENDPOINT
+         RERANK_PROVIDER（auto/cuda/cpu，默认 auto：有 CUDA EP 走 GPU）/ RERANK_FP16（auto/1/0）/ RERANK_THREADS / RERANK_BATCH_SIZE
 """
+import glob
 import json
 import os
+import sysconfig
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,11 +29,52 @@ CACHE_DIR = os.environ.get("FASTEMBED_CACHE_PATH", os.path.join(BASE_DIR, "model
 PORT = int(os.environ.get("EMBED_PORT", "11434"))
 HOST = os.environ.get("EMBED_HOST", "127.0.0.1")
 
+# 精排推理后端：auto=有 CUDAExecutionProvider 就上 GPU，否则 CPU；可显式指定 cuda / cpu。
+# 注意：int8 量化模型在 CUDA/DirectML 下大量量化算子回退 CPU 并产生数百次 Memcpy，实测只快约 10%（几乎没用）；
+# GPU 上必须配 fp16 模型（models/rerank-fp16），40 条候选单次精排 1.3~1.9s → 0.10~0.15s。
+RERANK_PROVIDER = os.environ.get("RERANK_PROVIDER", "auto").strip().lower()
+# auto：走 GPU 且 models/rerank-fp16 已准备时启用 fp16；1/0 强制开关
+RERANK_FP16 = os.environ.get("RERANK_FP16", "auto").strip().lower()
+RERANK_FP16_DIR = os.path.join(CACHE_DIR, "rerank-fp16")
+
+
+def _setup_gpu_dll_paths():
+    """Windows 下 nvidia-* 轮的 DLL 在 site-packages/nvidia/<pkg>/bin（或 bin/x86_64），加载 ORT 前要加入 DLL 搜索路径。"""
+    if os.name != "nt":
+        return
+    site_packages = sysconfig.get_paths()["purelib"]
+    dll_dirs = []
+    for pattern in ("nvidia/*/bin", "nvidia/*/bin/x86_64", "nvidia/*/lib", "nvidia/*/lib/x64"):
+        dll_dirs.extend(glob.glob(os.path.join(site_packages, pattern)))
+    for d in dll_dirs:
+        if os.path.isdir(d):
+            os.add_dll_directory(d)
+            os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
+
+
+def _select_rerank_providers():
+    if RERANK_PROVIDER == "cpu":
+        return None
+    try:
+        import onnxruntime as ort
+        available = ort.get_available_providers()
+    except Exception:  # noqa: BLE001
+        return None
+    if "CUDAExecutionProvider" in available and RERANK_PROVIDER in ("auto", "cuda"):
+        return ["CUDAExecutionProvider", "CPUExecutionProvider"]
+    if RERANK_PROVIDER == "cuda":
+        print("[rerank] CUDAExecutionProvider unavailable, falling back to CPU", flush=True)
+    return None
+
+
+_setup_gpu_dll_paths()
+
 from fastembed import TextEmbedding  # noqa: E402
 from fastembed.rerank.cross_encoder import TextCrossEncoder  # noqa: E402
 
 _model = None
 _reranker = None
+_rerank_status = {"backend": None, "file": None}
 _model_lock = threading.Lock()
 _rerank_model_lock = threading.Lock()
 _embed_lock = threading.Lock()
@@ -60,8 +104,20 @@ def get_reranker():
                 # 32 线程反而因调度开销更慢（20 docs 1.93s vs 0.98s）；线程数不影响分数，只影响速度
                 threads = int(os.environ.get("RERANK_THREADS", max(1, min(24, os.cpu_count() or 4))))
                 threads = max(1, threads)
-                _reranker = TextCrossEncoder(model_name=RERANK_MODEL, cache_dir=CACHE_DIR, threads=threads)
-                print(f"[rerank] model ready in {time.time() - t0:.1f}s (threads={threads})", flush=True)
+                providers = _select_rerank_providers()
+                encoder_kwargs = {"providers": providers} if providers else {}
+                model_tag = "int8"
+                if providers and RERANK_FP16 not in ("0", "false", "no"):
+                    fp16_model = os.path.join(RERANK_FP16_DIR, "onnx", "model_int8.onnx")
+                    if os.path.exists(fp16_model):
+                        encoder_kwargs["specific_model_path"] = RERANK_FP16_DIR
+                        model_tag = "fp16"
+                    elif RERANK_FP16 in ("1", "true", "yes"):
+                        print("[rerank] RERANK_FP16=1 but models/rerank-fp16 not found, using int8", flush=True)
+                _reranker = TextCrossEncoder(model_name=RERANK_MODEL, cache_dir=CACHE_DIR, threads=threads, **encoder_kwargs)
+                backend = "CUDA" if providers else "CPU"
+                _rerank_status.update(backend=backend, file=model_tag)
+                print(f"[rerank] model ready in {time.time() - t0:.1f}s (backend={backend} model={model_tag} threads={threads})", flush=True)
     return _reranker
 
 
@@ -99,6 +155,8 @@ class Handler(BaseHTTPRequestHandler):
                 "model": MODEL_NAME,
                 "rerank_model": RERANK_MODEL,
                 "rerank_ready": _reranker is not None,
+                "rerank_backend": _rerank_status["backend"],
+                "rerank_file": _rerank_status["file"],
             })
             return
         if self.path == "/v1/models":

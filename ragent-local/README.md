@@ -48,7 +48,7 @@ start-all.bat
 | `docker-compose.yaml` | 依赖容器：PostgreSQL(pgvector pg17) / Redis / RustFS / RocketMQ 5.2 |
 | `sql\` | 数据库初始化脚本（已改为 `vector(1024)`，对应本地 Embedding 模型维度） |
 | `embed-server\` | 本地免费 Retrieval 服务（fastembed）：`/v1/embeddings` + `/v1/rerank`，端口 11434；`requirements.txt` 列依赖 |
-| `scripts\` | `apply_prompt_patch.py`（应用评测人设补丁）、`download_models.py`（预下载模型缓存） |
+| `scripts\` | `apply_prompt_patch.py`（应用评测人设补丁）、`download_models.py`（预下载模型缓存）、`prepare_rerank_fp16.py`（下载 GPU 精排用 fp16 权重） |
 | `bin\run-*.bat` | 各服务单独的启动脚本（由 start-all 调用，也可单独运行） |
 | `logs\` | 各服务运行日志 |
 | `eval\` | 评测集（115 条，覆盖全部 11 篇语料）、语料文档（11 篇）、评测脚本与报告 |
@@ -61,7 +61,7 @@ start-all.bat
   - `standard` 档（最终回答）：**`glm-4-flash` 优先**，`glm-4-flash-250414` 退为备选。原因：250414 对多子问/多轮指令遵循不稳定（`a07`/`h01`/`t08` 反复漏答或照抄上一轮）；换 `glm-4-flash` 后 4 道代表题连续两轮全过，代价是平均耗时略升（6.46 s，原 5.97 s）；`glm-4.5-flash` 实测 5/5 但单题曾达 132 s，不适合做默认
 - 图片理解：智谱 `glm-4v-flash`（免费档）
 - Embedding：本地 `Qwen/Qwen3-Embedding-0.6B`（fastembed onnx 量化版），**1024 维**，候选 id `qwen3-emb-local`
-- Rerank：本地 `BAAI/bge-reranker-v2-m3-int8`（fastembed CrossEncoder，约 0.57 GB，CPU 推理），候选 id `rerank-local`，失败时自动降级到 `rerank-noop`
+- Rerank：本地 `BAAI/bge-reranker-v2-m3-int8`（fastembed CrossEncoder，约 0.57 GB，默认 CPU 推理），候选 id `rerank-local`，失败时自动降级到 `rerank-noop`；**CUDA 可用且准备了 fp16 权重时自动切 GPU fp16 推理**（同仓库 `onnx/model_fp16.onnx`，约 1.1 GB），40 条候选单次精排 1.3~1.9 s → 0.10~0.15 s，见下方「Rerank GPU 推理实验」
   - 本地服务返回 sigmoid 归一化到 (0,1) 的 `relevance_score`，配合证据闸门工作；本地 `config\application.yaml` 把 `rag.search.evidence.min-rerank-score` 从上游默认 `0.2` 下调为 `0.1`：`f07`「忘记密码后应该怎么处理？」正确 chunk 精排第 1 但仅 0.13 分，原阈值会整批丢弃；下调后 `f07` 通过且 10 道拒答题仍 10/10（r01/r02/a04/r06/r07/r08 会带弱相关证据进生成，模型仍按「信息不足」拒答）
 - 创建知识库时 `embeddingModel` 字段必须填候选 id **`qwen3-emb-local`**（不是模型名）
 
@@ -75,7 +75,10 @@ GET  /health          查看模型名与 rerank 是否已预热
 
 - 模型缓存于 `embed-server\models`，首次运行需联网下载（默认走 `hf-mirror.com`，可执行 `scripts\download_models.py` 预先下载）；模型齐全后 `run-embed.bat` 自动切换为离线加载
 - 重排模型在服务启动时后台预热（`RERANK_PREWARM=0` 可关闭）；不修改 `server.py` 里默认模型即可复用
-- Rerank 推理线程数：环境变量 `RERANK_THREADS`，默认 `min(24, CPU 核数)`；如需临时覆盖，在启动前 `set RERANK_THREADS=16` 再运行 `bin\run-embed.bat`
+- Rerank 推理后端：`RERANK_PROVIDER`（`auto`/`cuda`/`cpu`，默认 `auto`：虚拟环境里 onnxruntime 带 CUDA EP 就走 GPU，否则 CPU）；`RERANK_FP16`（`auto`/`1`/`0`，默认 `auto`：走 GPU 且 `models\rerank-fp16` 已准备时用 fp16 权重）；`/health` 会返回 `rerank_backend`（`CUDA`/`CPU` 或 `null`）与 `rerank_file`（`fp16`/`int8`）
+  - 可选开启 GPU（本机 RTX 5070 Laptop 8 GB，实测有效）：`embed-server\.venv\Scripts\python.exe -m pip install onnxruntime-gpu==1.32.0 nvidia-cuda-runtime==13.3.29 nvidia-cublas==13.3.0.5 nvidia-cudnn-cu13==9.29.0.40 nvidia-cufft nvidia-curand nvidia-cuda-nvrtc==13.3.33`，再执行 `embed-server\.venv\Scripts\python.exe scripts\prepare_rerank_fp16.py` 下载 fp16 权重（约 1.1 GB）到 `embed-server\models\rerank-fp16`；重启 `run-embed.bat` 后看日志 `backend=CUDA model=fp16` 即生效。未装 GPU 版 onnxruntime 时 `auto` 自动退回 CPU int8，行为与之前完全一致
+  - ONNX Runtime 1.27+ 的 PyPI GPU 轮子默认按 CUDA 13.0 + cuDNN 9 构建；Windows 下 `server.py` 启动时会自动把 `site-packages\nvidia\*\bin`（含 `cu13\bin\x86_64`、`cudnn\bin`）加入 DLL 搜索路径
+- Rerank 推理线程数（仅 CPU 后端有效）：环境变量 `RERANK_THREADS`，默认 `min(24, CPU 核数)`；如需临时覆盖，在启动前 `set RERANK_THREADS=16` 再运行 `bin\run-embed.bat`
 
 #### Rerank 推理线程数调优（2026-12-28）
 
@@ -186,7 +189,45 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 全量：115/115、Top1 105/105、MRR 1.0、拒答 10/10
 - 代价：平均耗时 +0.66 s、P95 +1.79 s、首字 +0.67 s（召回/精排候选 20→40，另 `p02`/`k05`/`o05` 多一次 FAST 档拆分调用）
 
-### Rerank 批大小与线程实验（2026-12-29 14:30，当前）
+### Rerank GPU 推理实验（2026-12-29 15:20，当前）
+
+本机有 NVIDIA GeForce RTX 5070 Laptop GPU（8 GB 显存），尝试把本地精排从 CPU 挪到 GPU。结论：**int8 量化模型上 GPU 几乎没收益，换 fp16 权重后单次精排快约 10 倍**。
+
+同一批真实 top-40 候选（3 条查询、各 3 轮中位合计，直接测 fastembed）：
+
+| 方案 | 3 条查询中位合计 | 单条 | 备注 |
+|---|---|---|---|
+| CPU int8（24 线程、批 64） | 4.76 s | 1.16~1.85 s | 原配置 |
+| CUDA int8（onnxruntime-gpu 1.32.0 + CUDA 13 运行库） | 4.37 s | 1.21~1.61 s | 量化算子大量回退 CPU，日志有 342 个 Memcpy 节点 |
+| DirectML int8（onnxruntime-directml 1.24.4） | 4.27 s | 1.39~1.48 s | 同样有算子回退，且分数有小幅漂移 |
+| **CUDA fp16（同仓库 `onnx/model_fp16.onnx`，1.1 GB）** | **0.38 s** | **0.10~0.14 s** | 约 12 倍提速；排序一致，分数小幅漂移 |
+
+- 为什么 int8 上 GPU 不行：fastembed 默认模型是 int8 量化版（`model_int8.onnx`），CUDA EP 不支持这些量化算子，大量节点回退 CPU 并反复在 CPU/GPU 间拷贝，所以只快 10%；换成同仓库的 fp16 权重后全部算子留在 GPU 上
+- **Embedding 保持 CPU int8 不动**：query 向量与库里已入库的 chunk 向量必须来自同一模型，换 fp16 要全量重嵌所有知识库，收益（单条约 0.55 s）不值这个风险
+- 注意：fp16 的分数与 int8 略有差异（如「忘记密码」最高分 0.175→0.169，`f07` 正确 chunk 仍过 0.1 闸门），需要全量回归确认，不能只看单条
+
+实现（`embed-server/server.py`，都是本地文件）：
+
+- 虚拟环境装 `onnxruntime-gpu==1.32.0` + CUDA 13 运行库（`nvidia-cuda-runtime==13.3.29`、`nvidia-cublas==13.3.0.5`、`nvidia-cudnn-cu13==9.29.0.40` 等，见「本地 Retrieval 服务」）；启动时自动把 `site-packages\nvidia\*\bin` 加入 DLL 搜索路径
+- 权重用 `scripts\prepare_rerank_fp16.py` 下载并组装到 `embed-server\models\rerank-fp16`（结构按 fastembed 的 int8 目录约定：分词器 + `onnx\model_int8.onnx` 实为 fp16 权重，用 `specific_model_path` 指过去），不改 fastembed 源码
+- 默认 `RERANK_PROVIDER=auto`、`RERANK_FP16=auto`：有 CUDA EP 且 fp16 目录存在时自动走 `CUDA + fp16`，否则回到 CPU int8（`RERANK_PROVIDER=cpu` 可强制回退）；`/health` 的 `rerank_backend`/`rerank_file` 可确认
+
+115 题全量结果（`eval-final115-gpu-20261229-152038`）：
+
+| 指标 | CPU int8（`eval-final115-v4`，16 线程） | GPU fp16（本轮） |
+|---|---|---|
+| 总正确率 | 100%（115/115） | 100%（115/115） |
+| Top1 文档 / MRR | 100% / 1.0 | 100% / 1.0 |
+| 拒答正确率 | 100%（10/10） | 100%（10/10） |
+| 数字可溯源率 | 97.3%（177/182） | 97.0%（164/169），未溯源同为 `m01`/`t05` 计算值、`p12` 自拟示例 |
+| 平均耗时 | 7.21 s | **4.79 s** |
+| P95 | 11.31 s | **8.39 s** |
+| 平均首字 | 5.52 s | **3.09 s** |
+
+- 本轮 162 次 40 候选精排均值 0.16 s、中位 0.14 s、P90 0.23 s、最大 0.41 s（CPU 阶段同负载 1.3~1.9 s），平均延迟 −2.42 s（−34%）与精排耗时下降基本对得上（也含智谱免费档波动）
+- 精度与 CPU int8 轮持平：115/115、Top1 105/105、拒答 10/10；`o05` 答「Prometheus 采集指标 / Grafana 展示面板」；冒烟 `eval-gpu-smoke-20261229-150924` 4/4
+
+### Rerank 批大小与线程实验（2026-12-29 14:30，历史）
 
 在 115 题满分（候选池 40，平均 7.21 s）的前提下试压回延迟。配置不变（11 篇 / 57 chunk / 180-30 / `rerank-local` / `recall-budget: 40` + `rerank-candidate-limit: 40` / 证据闸门 `0.1`），只动本地 `embed-server/server.py` 的推理参数。
 

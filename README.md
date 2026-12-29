@@ -3,7 +3,7 @@
 本仓库是 [nageoffer/ragent](https://github.com/nageoffer/ragent) 的本地化部署、扩展与评测工程：
 
 - `ragent/`：上游 ragent 源码（Java 21/Spring Boot + React/TypeScript），新增两个未跟踪类，另对 `MultiQuestionRewriteService.java` 打了一处查询改写稳定性补丁（见文末「相对上游 ragent 的改动」）
-- `ragent-local/`：本地一键部署配置、脚本、语料与评测报告，全部模型走**免费方案**（智谱免费档 + 本地 CPU 推理的 Embedding / Rerank）
+- `ragent-local/`：本地一键部署配置、脚本、语料与评测报告，全部模型走**免费方案**（智谱免费档 + 本地 Embedding / Rerank；Rerank 有 CUDA 时自动走 GPU fp16，否则 CPU int8）
 - `docs/interview-guide.md`：面试讲解指南（架构、核心链路、本地化改造、评测数据、踩坑与高频问答）
 
 ## 快速开始
@@ -21,7 +21,7 @@
 5. 浏览器打开 http://127.0.0.1:5173 ，账号 `admin / admin`；停止：双击 `ragent-local\stop-all.bat`（保留数据）
 6. 新环境首次评测前执行一次 `embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py`（激活带「多子问逐项作答」规则的自定义智能体）
 
-> 本地 Retrieval 服务（`ragent-local/embed-server/server.py`）使用 fastembed 在 CPU 上同时提供 `/v1/embeddings`（Qwen3-Embedding-0.6B，1024 维）与 `/v1/rerank`（bge-reranker-v2-m3-int8，sigmoid 分数）。首次运行会从 hf-mirror 下载模型到 `ragent-local/embed-server/models`（约 1.7 GB，已被 `.gitignore` 排除）。
+> 本地 Retrieval 服务（`ragent-local/embed-server/server.py`）使用 fastembed 提供 `/v1/embeddings`（Qwen3-Embedding-0.6B，1024 维，CPU int8）与 `/v1/rerank`（bge-reranker-v2-m3，sigmoid 分数）：默认 CPU int8；若虚拟环境装了 `onnxruntime-gpu` 且执行过 `scripts/prepare_rerank_fp16.py`（fp16 权重约 1.1 GB），自动切到 GPU fp16。首次运行会从 hf-mirror 下载 CPU 模型到 `ragent-local/embed-server/models`（约 1.7 GB，已被 `.gitignore` 排除）。
 
 ## 本次改进
 
@@ -52,12 +52,15 @@
 9. **压延迟实验：线程 16→24 有效，批大小 64→8 否掉**
    - 40 候选池下混入 400~500 字长分块会让整批按最长补齐（1.30→1.86s）；候选截断不可行（`o05` 运维手册长块 514 字，截断后掉出 Top5）
    - rerank 批大小改 8 单次略快，但量化数值漂移使 `f07` 精排分掉到 0.1 闸门以下被拒答，115 题 114/115、平均 7.21→8.26s，回退批大小 64；只保留线程 24（分数不变，3 条查询中位合计 4.99→4.64s）
+10. **Rerank 上 GPU：int8 没收益，fp16 提速约 12 倍**
+    - 实测 int8 量化模型在 CUDA / DirectML 下大量算子回退 CPU（4.76→4.37 / 4.27 s，仅 ~8%），换同仓库 fp16 权重走 CUDA 13 + onnxruntime-gpu 1.32 后，40 候选单次精排 1.3~1.9 s → 0.10~0.15 s（3 条查询中位合计 4.76→0.38 s）
+    - 只改本地 `embed-server/server.py`（自动选 CUDA fp16 / 回退 CPU int8）并新增 `scripts/prepare_rerank_fp16.py`；全量 115 题回归仍 **115/115**，平均耗时 7.21→4.79 s、P95 11.31→8.39 s、首字 5.52→3.09 s
 
 ## 评测结果
 
-### 115 条全覆盖评测（当前）
+### 115 条全覆盖评测（当前，GPU fp16 精排）
 
-评测集扩到 115 条（单跳 59 / 多跳 36 / 拒答 10 / 多轮 10），覆盖全部 11 篇语料。最终配置：11 篇 / 57 chunk / 180-30 / `rerank-local` / 24 线程（下表评测时 16 线程，线程只提速不改分数）/ `recall-budget: 40` + `rerank-candidate-limit: 40` / 证据闸门 `0.1` / 标准档 `glm-4-flash` 优先 / 三个提示词补丁（`AGENT_MAIN` + `KNOWLEDGE_TOOL_DESCRIPTION` + `KB_ANSWER`）/ 单轮并列子问走 LLM 拆分。
+评测集 115 条（单跳 59 / 多跳 36 / 拒答 10 / 多轮 10），覆盖全部 11 篇语料。最终配置：11 篇 / 57 chunk / 180-30 / `rerank-local`（本地精排，GPU fp16）/ `recall-budget: 40` + `rerank-candidate-limit: 40` / 证据闸门 `0.1` / 标准档 `glm-4-flash` 优先 / 三个提示词补丁（`AGENT_MAIN` + `KNOWLEDGE_TOOL_DESCRIPTION` + `KB_ANSWER`）/ 单轮并列子问走 LLM 拆分。
 
 | 指标 | 数值 |
 |---|---|
@@ -67,10 +70,10 @@
 | Top1 文档准确率 | **100%（105/105）** |
 | Doc-level MRR | **1.0** |
 | 拒答正确率 | 100%（10/10） |
-| 数字事实可溯源率 | 97.3%（177/182，未溯源：`m01`/`t05` 计算值、`p12` 自拟示例数字） |
-| 平均耗时 / P95 / 首字 | 7.21 s / 11.31 s / 5.52 s |
+| 数字事实可溯源率 | 97.0%（164/169，未溯源：`m01`/`t05` 计算值、`p12` 自拟示例数字） |
+| 平均耗时 / P95 / 首字 | **4.79 s / 8.39 s / 3.09 s** |
 
-主报告：`ragent-local/eval/reports/eval-final115-v4-20261229-114738.md`。迭代过程（95.7% → 99.1% → 100%）与根因分析见 `ragent-local/README.md` 与 `docs/interview-guide.md`。
+主报告：`ragent-local/eval/reports/eval-final115-gpu-20261229-152038.md`（CPU int8 上一轮：`eval-final115-v4-20261229-114738.md`，同为 115/115，平均 7.21 s / P95 11.31 s / 首字 5.52 s，数字可溯源 97.3%）。迭代过程（95.7% → 99.1% → 100% → GPU 4.79 s）与根因分析见 `ragent-local/README.md` 与 `docs/interview-guide.md`。
 
 ### 53 条全覆盖评测（历史，本地 rerank + glm-4-flash + 查询改写补丁）
 
@@ -117,7 +120,7 @@ noop 下 `c02`（加密密钥轮换周期）因正确 chunk 未进上下文而�
     ├── config/            # application.yaml 覆盖配置、prompt 补丁
     ├── embed-server/      # 本地 Embedding + Rerank 服务（fastembed）
     ├── eval/              # 语料（11 篇）、评测集（115 条）、run_eval.py、reports/
-    ├── scripts/           # apply_prompt_patch.py
+    ├── scripts/           # apply_prompt_patch.py、download_models.py、prepare_rerank_fp16.py
     ├── sql/               # 初始化 SQL（vector(1024)）
     └── docker-compose.yaml
 ```
