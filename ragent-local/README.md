@@ -48,7 +48,7 @@ start-all.bat
 | `docker-compose.yaml` | 依赖容器：PostgreSQL(pgvector pg17) / Redis / RustFS / RocketMQ 5.2 |
 | `sql\` | 数据库初始化脚本（已改为 `vector(1024)`，对应本地 Embedding 模型维度） |
 | `embed-server\` | 本地免费 Retrieval 服务（fastembed）：`/v1/embeddings` + `/v1/rerank`，端口 11434；`requirements.txt` 列依赖 |
-| `scripts\` | `apply_prompt_patch.py`（应用评测人设补丁）、`download_models.py`（预下载模型缓存）、`prepare_rerank_fp16.py`（下载 GPU 精排用 fp16 权重）、`load_test.py`（SSE 并发压测）、`convert_to_md.py`（docx 转 Markdown 兜底，绕过未配置的 MinerU） |
+| `scripts\` | `apply_prompt_patch.py`（应用评测人设补丁）、`setup_mcp_intent_nodes.py`（在意图树创建 MCP 工具节点，让 Agent 能发现假期工具）、`download_models.py`（预下载模型缓存）、`prepare_rerank_fp16.py`（下载 GPU 精排用 fp16 权重）、`load_test.py`（SSE 并发压测）、`convert_to_md.py`（docx 转 Markdown 兜底，绕过未配置的 MinerU） |
 | `bin\run-*.bat` | 各服务单独的启动脚本（由 start-all 调用，也可单独运行） |
 | `logs\` | 各服务运行日志 |
 | `eval\` | 评测集（130 条，覆盖全部 13 篇语料）、语料文档（13 篇）、评测脚本与报告 |
@@ -207,7 +207,31 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 全量：115/115、Top1 105/105、MRR 1.0、拒答 10/10
 - 代价：平均耗时 +0.66 s、P95 +1.79 s、首字 +0.67 s（召回/精排候选 20→40，另 `p02`/`k05`/`o05` 多一次 FAST 档拆分调用）
 
-### 130 题难例评测：长文档 / 跨文档冲突 / hard negative（2026-12-29 19:05，当前）
+### Agent 模式与 MCP 工具确认链路、Rerank 降级实测（2026-12-29 19:18，当前）
+
+补上此前没测过的两条链路：Agent 模式（`/agent/v1/chat`，`ragent.engine.type=agent` 默认开启）与 MCP 写操作人工确认；顺带验证 rerank 失败降级。
+
+**1) Agent 模式知识库问答**
+
+- `/agent/v1/chat` 可用（与 `/rag/v3/chat` 并存），模型为 `glm-4.5-flash`（`agent.chat` 配置），走 AgentScope ReAct：知识库问题会调用 3 次左右 `search_knowledge` 工具，**耗时 40~93 s**（WorkFlow 同一问题约 5 s），答案正确但慢一个数量级
+- 回答偶发轻微外推：`忘记密码` 题会补「尝试回忆密码」这类资料外建议（`AGENT_MAIN` 补丁对 Agent 模式生效，但免费模型遵循度不如 WorkFlow 稳定）
+
+**2) MCP 工具发现与写操作确认**
+
+- 默认 `/agent/v1/meta` 返回 `mcpConfigured=false`、`capabilities=[react, knowledge-base]`：MCP 服务（:9099，23 个工具）虽已连接，但 `AgentToolCatalog` 只挂载**意图树里 `kind=2 (MCP)` 的叶子节点**，本地库 `t_intent_node` 是空的
+- 新增 `scripts\setup_mcp_intent_nodes.py`：通过接口创建两个节点 `mcp_leave_query`（`leave_query`，只读，`requireConfirm=0`）与 `mcp_leave_submit`（`leave_submit`，写操作，`requireConfirm=1`）；之后 `/agent/v1/meta` 变为 `capabilities=[react, knowledge-base, mcp-tools]`、`toolProvider=native + mcp`
+- **只读工具**：问「我还有几天年假？」→ Agent 调 `leave_query`（mcp.log 有调用记录），约 13 s 答出余额明细（全年 10 天、上年结转 3 天、已休 7 天、可用 6 天）
+- **写操作人工确认（批准）**：问「帮我提交一个请假申请：2026-12-30 请一天年假，事由是处理家里事务」→ SSE 返回 `confirm` 事件（`messageId` + `calls[0]`：`name=leave_submit`、`displayName=请假申请提交`、`fields` 4 项（假期类型/开始日期/结束日期/请假事由）、`arguments` JSON）→ `POST /agent/v1/chat/confirm {conversationId, messageId, approved:true}` → 执行工具并返回申请单号 `LV-20261229-0413`（mcp.log：`提交请假申请 ... applicationNo=LV-20261229-0413`）
+- **拒绝路径**：另一条 2026-12-31 调休申请 `approved:false` → 不调用工具（mcp.log `leave_submit` 仍为 1 次），回答「请假申请已经取消提交」
+- 注意：MCP 节点存在本地数据库，新环境需执行一次 `scripts\setup_mcp_intent_nodes.py`；WorkFlow 的意图分类只取 KB/SYSTEM 叶子节点，MCP 节点不影响 `/rag/v3/chat` 评测
+
+**3) Rerank 降级实测**
+
+- 临时把本地配置 `ai.providers.ollama.endpoints.rerank` 指向 `/v1/disabled-rerank` 并重启后端（测完已恢复 `/v1/rerank`）：日志出现 `Rerank model failed, fallback to next. modelId=rerank-local, provider=ollama`，自动回退 `rerank-noop`，问答不报错
+- 降级代价：冒烟 4 题（`s01`/`f07`/`o05`/`r04`）3/4，`o05` 在 noop 下检索不到运维手册（`retrieval_hit=False`）——与 noop 消融结论一致：**降级可用但质量下降，不能当正常路径**
+- 恢复默认配置后冒烟 4/4（`eval-after-fallback-restore-20261229-191826`）
+
+### 130 题难例评测：长文档 / 跨文档冲突 / hard negative（2026-12-29 19:05，历史）
 
 在 115 题满分的基础上，把语料从 11 篇 / 57 chunk 扩到 13 篇 / 81 chunk，评测集扩到 130 题，专门补三类此前没覆盖的难例：
 

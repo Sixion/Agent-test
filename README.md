@@ -73,6 +73,10 @@
     - 评测集 115 → 130 题（单跳 67 / 多跳 38 / 拒答 15 / 多轮 10）：长文档 8 题（`L01`~`L08`）、跨文档冲突 2 题（`X01`/`X02`）、hard negative 拒答 5 题（`hn01`~`hn05`）
     - 首次全量 128/130 暴露 2 个问题：`L08` 容量估算示例只答默认配置、`f07` 编造「点击忘记密码→输入邮箱→发验证码」操作步骤被 LLM 裁判抓到 → `KB_ANSWER` 头部补 3 条规则（不编造操作步骤与界面细节 / 估算示例题答到最终结果 / 更新公告优先）；第一版公告规则因依赖未进上下文的声明 chunk 导致 `X01` 退回 5000，改写成不依赖声明句后恢复
     - 最终 `eval-final130-judge-v2`：**130/130 = 100%**、Top1 114/115（99.1%）、MRR 0.9957、拒答 15/15、LLM 裁判 115/115、数字可溯源 97.6%、平均 5.43 s / P95 9.55 s / 首字 3.33 s（含裁判调用）；原 115 题无回归
+15. **Agent 模式、MCP 写操作人工确认与 Rerank 降级实测**
+    - Agent 模式 `/agent/v1/chat`（`glm-4.5-flash`，ReAct）知识库问答正确但 40~93 s（WorkFlow 约 5 s），演示以 WorkFlow 为主
+    - MCP 工具需在意图树配置 `kind=2` 节点才会挂载：新增 `scripts/setup_mcp_intent_nodes.py` 创建 `leave_query`（只读）与 `leave_submit`（写、需确认）后，`/agent/v1/meta` 显示 `native + mcp`；问年假余额 13 s 返回明细；请假申请先返回 SSE `confirm`（字段预览 + arguments），批准后执行返回单号 `LV-20261229-0413`，拒绝则不调用工具
+    - Rerank 降级：把 rerank endpoint 指向 `/v1/disabled-rerank` 后日志出现 `Rerank model failed, fallback to next`，自动回退 `rerank-noop` 不报错，但 `o05` 在 noop 下召回失败（降级可用、质量下降）；恢复配置后冒烟 4/4
 
 ## 评测结果
 
