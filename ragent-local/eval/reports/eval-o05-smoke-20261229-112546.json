@@ -1,0 +1,173 @@
+{
+  "meta": {
+    "eval_set": "D:\\学习有关\\工作\\项目\\ragent-local\\eval\\eval_set.jsonl",
+    "api": "http://127.0.0.1:9090/api/ragent",
+    "kb_name": "eval_kb_v3",
+    "kb_id": "2137466625354391552",
+    "embedding_model": "qwen3-emb-local",
+    "ingestion_spec": "{\"maxChars\": 180, \"overlapChars\": 30, \"rowsPerChunk\": 50}",
+    "tag": "o05-smoke",
+    "judge": false,
+    "judge_model": null
+  },
+  "summary": {
+    "total": 3,
+    "correct": 2,
+    "accuracy": 66.7,
+    "answer_total": 3,
+    "answer_correct": 2,
+    "answer_accuracy": 66.7,
+    "retrieval_total": 3,
+    "retrieval_hit": 3,
+    "retrieval_hit_rate": 100.0,
+    "top1_doc_hit": 2,
+    "top1_doc_accuracy": 66.7,
+    "doc_mrr": 0.75,
+    "avg_source_docs": 7.3,
+    "citation_rate": 100.0,
+    "refuse_total": 0,
+    "refuse_correct": 0,
+    "refusal_accuracy": 0.0,
+    "numeric_total_tokens": 7,
+    "numeric_grounded_tokens": 7,
+    "numeric_support_rate": 100.0,
+    "numeric_unsupported_ids": [],
+    "judge_total": 0,
+    "judge_supported": 0,
+    "judge_supported_rate": null,
+    "judge_unsupported_ids": [],
+    "avg_latency_s": 10.34,
+    "p95_latency_s": 10.88,
+    "avg_first_token_s": 8.4
+  },
+  "details": [
+    {
+      "id": "p02",
+      "type": "multi",
+      "question": "星云计划标准版和企业版分别包含多少个账号、多少对象存储？",
+      "answer": "1. 星云计划标准版包含 50 个账号、100 GB 对象存储。\n2. 星云计划企业版包含 200 个账号、1 TB 对象存储。",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划产品FAQ.md",
+        "星云计划API接入指南.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 4,
+      "numeric_grounded": 4,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 10.05,
+      "first_token_s": 8.81,
+      "turns": null
+    },
+    {
+      "id": "k05",
+      "type": "multi",
+      "question": "华东制造集团拥有多少名员工、多少个知识库、多少份设备手册？",
+      "answer": "1. 华东制造集团的员工数量约为 3000 名。\n2. 华东制造集团拥有 12 个知识库。\n3. 华东制造集团拥有 8000 多份设备手册。",
+      "expected_doc": "星云计划客户成功案例集.md",
+      "expected_docs": [
+        "星云计划客户成功案例集.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划客户成功案例集.md",
+        "星云计划手册.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划客户成功案例集.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划产品FAQ.md",
+        "星云计划移动端使用指南.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 3,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 10.09,
+      "first_token_s": 8.8,
+      "turns": null
+    },
+    {
+      "id": "o05",
+      "type": "multi",
+      "question": "星云计划通过什么系统采集指标、通过什么系统展示面板？",
+      "answer": "1. 星云计划通过向量检索加关键词检索的双路召回系统采集指标。该系统首先采用向量检索和关键词检索两种方式分别召回结果，然后通过 RRF 融合结果，默认返回前 5 条片段作为回答依据。[1][2]\n\n2. 星云计划展示面板的详细信息在提供的资料中未明确提及。不过，根据星云计划的运维手册，星云计划采用前后端分离架构，前端使用 React 与 TypeScript 构建，后端基于 Spring Boot。这可能涉及到展示面板的技术实现，但具体系统名称或架构细节未在资料中给出。[1][2]",
+      "expected_doc": "星云计划运维手册.md",
+      "expected_docs": [
+        "星云计划运维手册.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划移动端使用指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划运维手册.md",
+        "星云计划API接入指南.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 4,
+      "top1_hit": false,
+      "refused": true,
+      "ok": false,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 10.88,
+      "first_token_s": 7.59,
+      "turns": null
+    }
+  ]
+}

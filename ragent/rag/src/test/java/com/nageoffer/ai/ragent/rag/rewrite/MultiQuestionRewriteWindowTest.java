@@ -236,6 +236,48 @@ class MultiQuestionRewriteWindowTest {
         verifyNoInteractions(llmService);
     }
 
+    /**
+     * 单轮但顿号并列了多个子问：规则拆不开，交给模型拆成多条
+     */
+    @Test
+    void splitsParallelSubQuestionsWithLlmOnFirstTurn() {
+        RAGConfigProperties properties = new RAGConfigProperties();
+        properties.setQueryRewriteEnabled(true);
+        when(queryTermMappingService.normalize(anyString())).thenAnswer(inv -> inv.getArgument(0));
+        when(promptTemplateLoader.load(anyString())).thenReturn("系统提示词");
+        when(llmService.chat(any(ChatRequest.class), eq(Tier.FAST))).thenReturn("""
+                {"rewrite": "星云计划通过什么系统采集指标？通过什么系统展示面板？",
+                 "sub_questions": ["星云计划通过什么系统采集指标？", "通过什么系统展示面板？"]}
+                """);
+        MultiQuestionRewriteService service = new MultiQuestionRewriteService(
+                llmService, properties, queryTermMappingService, promptTemplateLoader);
+
+        RewriteResult result = service.rewriteWithSplit("星云计划通过什么系统采集指标、通过什么系统展示面板？", List.of());
+
+        assertThat(result.subQuestions()).containsExactly("星云计划通过什么系统采集指标？", "通过什么系统展示面板？");
+        verify(llmService).chat(any(ChatRequest.class), eq(Tier.FAST));
+    }
+
+    /**
+     * 单轮并列子问但模型不可用：回退规则拆分，结果仍是一条带问号的整句
+     */
+    @Test
+    void fallsBackToRuleSplitWhenParallelSubQuestionLlmFails() {
+        RAGConfigProperties properties = new RAGConfigProperties();
+        properties.setQueryRewriteEnabled(true);
+        when(queryTermMappingService.normalize(anyString())).thenAnswer(inv -> inv.getArgument(0));
+        when(promptTemplateLoader.load(anyString())).thenReturn("系统提示词");
+        when(llmService.chat(any(ChatRequest.class), eq(Tier.FAST))).thenThrow(new RuntimeException("boom"));
+        MultiQuestionRewriteService service = new MultiQuestionRewriteService(
+                llmService, properties, queryTermMappingService, promptTemplateLoader);
+
+        String question = "星云计划通过什么系统采集指标、通过什么系统展示面板？";
+        RewriteResult result = service.rewriteWithSplit(question, List.of());
+
+        assertThat(result.rewrittenQuestion()).isEqualTo(question);
+        assertThat(result.subQuestions()).containsExactly(question);
+    }
+
     private static ChatMessage assistantWith(String content, ChatMessage.MessageStatus status) {
         return new ChatMessage(ChatMessage.Role.ASSISTANT, content, status);
     }

@@ -58,6 +58,12 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
      */
     private static final int MAX_ASSISTANT_MESSAGES = 2;
 
+    /**
+     * 疑问词：用于识别并列分句里各自带问的子问
+     */
+    private static final java.util.regex.Pattern INTERROGATIVE_PATTERN =
+            java.util.regex.Pattern.compile("什么|哪些|哪个|哪|怎么|怎样|如何|为什么|为何|多少|几|谁|是否|能否|多久");
+
     private final LLMService llmService;
     private final RAGConfigProperties ragConfigProperties;
     private final QueryTermMappingService queryTermMappingService;
@@ -70,10 +76,18 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
         if (!ragConfigProperties.getQueryRewriteEnabled()) {
             return new RewriteResult(normalizedQuestion, ruleBasedSplit(normalizedQuestion));
         }
-        // 单轮（无历史）时不需要改写：没有指代需要消解，多问句直接按标点拆分即可；
+        // 单轮（无历史）时默认不需要改写：没有指代需要消解，多问句直接按标点拆分即可；
         // 小模型改写单轮问题时偶发丢实体（如「某理工高校图书馆…」）或只保留半个子问，跳过更稳也更省一次模型调用
+        // 例外：顿号/逗号并列多个子问、规则拆不开时，交给模型拆（见 hasParallelSubQuestions）
         if (CollUtil.isEmpty(selectRewriteHistory(history))) {
-            RewriteResult result = new RewriteResult(normalizedQuestion, ruleBasedSplit(normalizedQuestion));
+            List<String> ruleSplit = ruleBasedSplit(normalizedQuestion);
+            // 规则拆分只认 ？。； 这类句末标点，顿号/逗号并列的多个子问会整句留成一条，
+            // 整句检索时每个子问的语义都被长句稀释，目标片段可能排不进候选池。
+            // 仅当规则只拆出 1 条、且至少两个并列分句各自带疑问词时才交给模型拆；模型失败仍回退规则结果
+            if (ruleSplit.size() == 1 && hasParallelSubQuestions(normalizedQuestion)) {
+                return callLLMRewriteAndSplit(normalizedQuestion, userQuestion, history);
+            }
+            RewriteResult result = new RewriteResult(normalizedQuestion, ruleSplit);
             log.info("""
                     RAG用户问题查询改写+拆分（单轮，跳过改写）：
                     原始问题：{}
@@ -285,6 +299,21 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
             log.warn("解析改写+拆分结果失败，raw={}", raw, e);
             return null;
         }
+    }
+
+    /**
+     * 单轮问句里是否藏着用顿号/逗号并列的多个子问：按这些标点切分后，至少有两个分句各自带疑问词
+     * （「通过什么系统采集指标、通过什么系统展示面板」是两问；「向量库、缓存、消息队列分别用什么组件」只有一问）
+     */
+    private boolean hasParallelSubQuestions(String question) {
+        String[] segments = question.split("[、，,]");
+        int interrogativeSegments = 0;
+        for (String segment : segments) {
+            if (INTERROGATIVE_PATTERN.matcher(segment).find()) {
+                interrogativeSegments++;
+            }
+        }
+        return interrogativeSegments >= 2;
     }
 
     private List<String> ruleBasedSplit(String question) {

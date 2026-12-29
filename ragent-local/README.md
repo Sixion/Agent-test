@@ -109,6 +109,7 @@ GET  /health          查看模型名与 rerank 是否已预热
 - 53 题时 12 候选看起来无损（`eval-cand12-53-20261228-201930.md`），单次精排阶段省约 0.38 s
 - 但扩到 115 题、清理重复知识库后，12 候选在 `c02`（加密密钥轮换周期）上正确文档只排第 6、正确 chunk 未进上下文导致拒答；调回 20 后 `c02` 恢复答对（`eval-cand20-recheck2-20261228-213609.md`）
 - 结论：**最终保留 20**，不采用 12。小评测集上的「精度无损」不可靠，小候选池在语料稍大时会牺牲召回
+- **2026-12-29 更新**：最终配置改为 **`recall-budget: 40` + `rerank-candidate-limit: 40`**（原因见下方「115 题满分与 o05 修复」）。20 条的池子在 57 chunk 语料下装不下「实体前缀把余弦压平」的问句——正确 chunk 向量排第 32，根本进不了精排；放大到 40 后 115 题 100%，代价是平均耗时 6.55 → 7.21 s
 
 ### 开关 Rerank
 
@@ -156,7 +157,36 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - m03 之前漏答「单次最多上传 10 个文件」：通过 `AGENT_MAIN` 补丁（多子问必须逐项作答）修复，复测已通过
 - 评测脚本同步补充了拒答判定词（「未检索到」等）与 Top1 / MRR 指标
 
-### 115 题复测与三类失败修复（2026-12-29 11:15，当前）
+### 115 题满分与 `o05` 修复（2026-12-29 11:47，当前）
+
+在 11:15 那轮 114/115 的基础上修最后一条 `o05`，并顺带把向量召回预算放大。最终配置：11 篇 / 57 chunk / 180-30 / `rerank-local` / 16 线程 / **`recall-budget: 40` + `rerank-candidate-limit: 40`** / 证据闸门 `0.1` / 标准档 `glm-4-flash` 优先 / 三个提示词补丁 / 单轮并列子问走 LLM 拆分（改上游 `MultiQuestionRewriteService.java`）。
+
+| 指标 | 上轮（11:15） | **本轮（11:47）** |
+|---|---|---|
+| 总正确率 | 99.1%（114/115） | **100%（115/115）** |
+| 答案准确率（非拒答） | 99.0%（104/105） | **100%（105/105）** |
+| 检索命中率 | 100%（105/105） | **100%（105/105）** |
+| Top1 文档准确率 | 99.0%（104/105） | **100%（105/105）** |
+| Doc-level MRR | 0.9918 | **1.0** |
+| 拒答正确率 | 100%（10/10） | **100%（10/10）** |
+| 数字事实可溯源率 | 98.7%（148/150） | 97.3%（177/182，未溯源：`m01`/`t05` 计算值、`p12` 自拟示例 30 天/15 天/999.5 元） |
+| 平均耗时 / P95 / 首字 | 6.55 s / 9.52 s / 4.85 s | **7.21 s / 11.31 s / 5.52 s** |
+
+报告：`eval\reports\eval-final115-v4-20261229-114738.md`
+
+#### `o05` 为什么拆完还不够：两层根因
+
+1. **规则拆不开并列子问**（已改上游代码）：单轮无历史时跳过 LLM 改写，`ruleBasedSplit` 只按 `？。；` 拆，「星云计划通过什么系统采集指标、通过什么系统展示面板？」顿号并列的两个子问留成一条，整句被泛词稀释。补丁：单轮分支里当 `ruleBasedSplit` 只得到 1 条、且按 `、，,` 切分后**至少两个分句各自带疑问词**（`什么/哪些/哪个/怎么/如何/为什么/多少/几/谁/是否/能否/多久` 等）时，改走 `callLLMRewriteAndSplit`；模型失败/解析失败仍回退规则拆分。该判定只在 115 题中命中 3 题（`p02`、`k05`、`o05`），不会让带逗号的普通单问都去调模型
+2. **拆出来的子问仍然召回不到**（改本地配置）：LLM 拆出「星云计划通过什么系统采集指标」「星云计划通过什么系统展示面板」，但带产品名前缀的子问在 0.6B 向量模型下相似度被「星云计划」压平——57 个 chunk 余弦全部挤在 0.61~0.74，正确片段（`运维手册/监控与告警`：Prometheus 采集、Grafana 展示）只排第 32（0.6127），进不了 `recall-budget: 20` 的候选池；去掉前缀直接问「通过什么系统采集指标」它排第 1（0.5383）。精排模型本身没问题：只要片段进池，带前缀问句也能打 0.86~0.91。故把 `recall-budget` 与 `rerank-candidate-limit` 同步放大到 40，让正确片段进池交给精排
+
+#### 验证
+
+- 单测：`MultiQuestionRewriteWindowTest` 11/11 通过（新增 2 条：并列子问走 LLM 拆分、LLM 失败回退规则拆分）
+- 冒烟：`o05` 答「通过 Prometheus 采集指标 / 通过 Grafana 展示面板」，`p02`、`k05` 仍通过，三题 Top1 均命中（`eval-o05-smoke2-20261229-113133.md`）
+- 全量：115/115、Top1 105/105、MRR 1.0、拒答 10/10
+- 代价：平均耗时 +0.66 s、P95 +1.79 s、首字 +0.67 s（召回/精排候选 20→40，另 `p02`/`k05`/`o05` 多一次 FAST 档拆分调用）
+
+### 115 题复测与三类失败修复（2026-12-29 11:15，历史）
 
 针对 22:07 轮暴露的三类问题，本轮只改**本地配置 + 提示词补丁**（不改上游 Java 代码），最终配置：11 篇 / 57 chunk / 180-30 / `rerank-local` / 16 线程 / 候选池 20 / 证据闸门 `0.1` / 标准档 `glm-4-flash` 优先 / 三个提示词补丁（`AGENT_MAIN` + `KNOWLEDGE_TOOL_DESCRIPTION` + `KB_ANSWER`）。
 
@@ -183,7 +213,7 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 | `a02`（并列对象只答标准版） | 单问题里「标准版和企业版分别…」被当作一个问题，只给了一个值 | `KB_ANSWER` 新增「并列对象必须逐个作答」规则与示例；`a02` 连续复测通过 |
 | `t05` 误算年付总价 | 模型自行把月价乘 12 得到 23988 元（错，资料写的是赠 2 个月） | 计算规则收窄为「只有用户明确要求才计算」+ 数字自检；现答「1999×10=19990 元，赠 2 个月」，数字正确但仍属资料外推导，被可溯源指标标出 |
 
-#### 仍未修复的 1 条：`o05`
+#### 当时仍未修复的 1 条：`o05`（已于 11:47 修复，见上一节）
 
 - 问法：「星云计划通过什么系统采集指标、通过什么系统展示面板？」
 - 现象：单轮跳过改写后 `ruleBasedSplit` 只按 `？。；` 拆分，顿号并列问句没被拆开，整句 embedding 被泛词稀释，`监控与告警` chunk 在精排里排第 19（0.0014 分）→ 答「资料没有明确说明」；而单独问「通过什么系统展示面板？」时目标 chunk 精排第 1（0.79 分）
@@ -282,7 +312,7 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 
 补丁内容（用户确认后实施）：
 
-1. **单轮跳过 LLM 改写**：无历史时没有指代需要消解，多问句直接用标点规则拆分（`rewriteWithSplit` 中 `selectRewriteHistory(history)` 为空即返回）。单轮不再调 FAST 档模型，既避免改写丢实体，也省一次 LLM 调用（平均耗时 8.45 s → 5.97 s）
+1. **单轮跳过 LLM 改写**：无历史时没有指代需要消解，多问句直接用标点规则拆分（`rewriteWithSplit` 中 `selectRewriteHistory(history)` 为空即返回）。单轮不再调 FAST 档模型，既避免改写丢实体，也省一次 LLM 调用（平均耗时 8.45 s → 5.97 s）。**例外**（2026-12-29 加）：规则只拆出 1 条且顿号/逗号并列多个带疑问词的分句时，仍交给 LLM 拆分（`hasParallelSubQuestions`），失败回退规则结果
 2. **解析/校验失败重试 1 次**：`llmService.chat` 抛异常或解析失败时再试一次；两次都失败才走兜底，并在第 2 次失败时调用 `KnowledgeSearchSpans.markFailed`
 3. **拆分一致性校验**：当 `sub_questions` 只有 1 条时，要求它与 `rewrittenQuestion` 存在包含关系，或字符覆盖度 ≥ 0.75；否则视为改写丢了半个意图，走兜底
 4. **多轮兜底并入上一轮提问**：改写不可用时，把历史中最近一条 USER 消息与当前问题拼接成兜底查询（`fallbackResult`），避免「按年付费呢？」这类追问在失败后丢上下文
@@ -293,8 +323,8 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 
 | 文件 | 作用 |
 |---|---|
-| `ragent\rag\...\rag\core\rewrite\MultiQuestionRewriteService.java` | **修改上游跟踪文件**（用户确认）：单轮跳过 LLM 改写、解析/校验失败重试 1 次、拆分一致性校验、多轮兜底并入上一轮提问 |
-| `ragent\rag\src\test\...\rewrite\MultiQuestionRewriteWindowTest.java` | 测试契约同步：原「首轮无历史仍调 LLM 只发 prompt+question」改为「首轮无历史跳过改写、不调模型」 |
+| `ragent\rag\...\rag\core\rewrite\MultiQuestionRewriteService.java` | **修改上游跟踪文件**（用户确认）：单轮跳过 LLM 改写（顿号/逗号并列子问例外，走 `hasParallelSubQuestions` 判定后交给 LLM 拆）、解析/校验失败重试 1 次、拆分一致性校验、多轮兜底并入上一轮提问 |
+| `ragent\rag\src\test\...\rewrite\MultiQuestionRewriteWindowTest.java` | 测试契约同步：原「首轮无历史仍调 LLM 只发 prompt+question」改为「首轮无历史跳过改写、不调模型」；新增「单轮并列子问走 LLM 拆分」「LLM 失败回退规则拆分」两条用例 |
 | `ragent\infra-ai\...\infra\chat\ZhipuChatClient.java` | 智谱对话客户端（处理 `thinking:{type:disabled}` 参数） |
 | `ragent\infra-ai\...\infra\rerank\LocalRerankClient.java` | 本地重排客户端（provider=ollama，`POST /v1/rerank`） |
 | `ragent-local\sql\01_schema.sql` | 本地初始化脚本，向量列改为 `vector(1024)` |
