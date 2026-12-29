@@ -41,8 +41,10 @@ start-all.bat
 |---|---|
 | `.env` | 本机环境变量（`ZHIPU_API_KEY`），不入库；模板见 `.env.example` |
 | `config\application.yaml` | 后端覆盖配置（Spring `additional-location` 加载）：智谱免费对话/视觉模型、本地 Embedding + 本地 Rerank、S3=19000 |
-| `config\prompt-patches\AGENT_MAIN.md` | 评测用「Agent 人设」补丁（补充多子问逐项作答规则） |
-| `scripts\apply_prompt_patch.py` | 把上面的补丁创建为自定义智能体并激活（内置智能体不可编辑） |
+| `config\prompt-patches\AGENT_MAIN.md` | 评测用「Agent 人设」补丁（多子问/并列对象逐项作答、多轮追问指向最新问题、计算规则） |
+| `config\prompt-patches\KNOWLEDGE_TOOL_DESCRIPTION.md` | Agent 模式知识库工具声明补丁（在工具定义里强调多子问逐项作答与追问规则） |
+| `config\prompt-patches\KB_ANSWER.md` | WorkFlow 模式知识库应答补丁（`/rag/v3/chat` 实际使用的答案提示词：多子问/并列对象/多轮追问示例/计算与不报文档名规则） |
+| `scripts\apply_prompt_patch.py` | 把上面三个补丁写入自定义智能体并激活（内置智能体不可编辑） |
 | `docker-compose.yaml` | 依赖容器：PostgreSQL(pgvector pg17) / Redis / RustFS / RocketMQ 5.2 |
 | `sql\` | 数据库初始化脚本（已改为 `vector(1024)`，对应本地 Embedding 模型维度） |
 | `embed-server\` | 本地免费 Retrieval 服务（fastembed）：`/v1/embeddings` + `/v1/rerank`，端口 11434；`requirements.txt` 列依赖 |
@@ -56,11 +58,11 @@ start-all.bat
 
 - 对话 / 意图 / 改写 / 审核：智谱免费档 `glm-4-flash-250414` / `glm-4-flash` / `glm-4.5-flash` 按档位配置
   - `fast` 档（查询改写等）：`glm-4-flash` 优先（快、基本按 JSON 输出）；`glm-4-flash-250414` 会把改写指令当问答直接作答；`glm-4.5-flash` 输出最稳但单次 20 s+，只作最后兜底
-  - `standard` 档（最终回答）：`glm-4-flash-250414` 优先
+  - `standard` 档（最终回答）：**`glm-4-flash` 优先**，`glm-4-flash-250414` 退为备选。原因：250414 对多子问/多轮指令遵循不稳定（`a07`/`h01`/`t08` 反复漏答或照抄上一轮）；换 `glm-4-flash` 后 4 道代表题连续两轮全过，代价是平均耗时略升（6.46 s，原 5.97 s）；`glm-4.5-flash` 实测 5/5 但单题曾达 132 s，不适合做默认
 - 图片理解：智谱 `glm-4v-flash`（免费档）
 - Embedding：本地 `Qwen/Qwen3-Embedding-0.6B`（fastembed onnx 量化版），**1024 维**，候选 id `qwen3-emb-local`
 - Rerank：本地 `BAAI/bge-reranker-v2-m3-int8`（fastembed CrossEncoder，约 0.57 GB，CPU 推理），候选 id `rerank-local`，失败时自动降级到 `rerank-noop`
-  - 本地服务返回 sigmoid 归一化到 (0,1) 的 `relevance_score`，配合 `rag.search.evidence.min-rerank-score: 0.2` 的证据闸门工作
+  - 本地服务返回 sigmoid 归一化到 (0,1) 的 `relevance_score`，配合证据闸门工作；本地 `config\application.yaml` 把 `rag.search.evidence.min-rerank-score` 从上游默认 `0.2` 下调为 `0.1`：`f07`「忘记密码后应该怎么处理？」正确 chunk 精排第 1 但仅 0.13 分，原阈值会整批丢弃；下调后 `f07` 通过且 10 道拒答题仍 10/10（r01/r02/a04/r06/r07/r08 会带弱相关证据进生成，模型仍按「信息不足」拒答）
 - 创建知识库时 `embeddingModel` 字段必须填候选 id **`qwen3-emb-local`**（不是模型名）
 
 ### 本地 Retrieval 服务（embed-server）
@@ -154,7 +156,40 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - m03 之前漏答「单次最多上传 10 个文件」：通过 `AGENT_MAIN` 补丁（多子问必须逐项作答）修复，复测已通过
 - 评测脚本同步补充了拒答判定词（「未检索到」等）与 Top1 / MRR 指标
 
-### 115 题全覆盖评测（2026-12-28 22:07，当前）
+### 115 题复测与三类失败修复（2026-12-29 11:15，当前）
+
+针对 22:07 轮暴露的三类问题，本轮只改**本地配置 + 提示词补丁**（不改上游 Java 代码），最终配置：11 篇 / 57 chunk / 180-30 / `rerank-local` / 16 线程 / 候选池 20 / 证据闸门 `0.1` / 标准档 `glm-4-flash` 优先 / 三个提示词补丁（`AGENT_MAIN` + `KNOWLEDGE_TOOL_DESCRIPTION` + `KB_ANSWER`）。
+
+| 指标 | 修复前（12-28 22:07） | **修复后（12-29 11:15）** |
+|---|---|---|
+| 总正确率 | 95.7%（110/115） | **99.1%（114/115）** |
+| 答案准确率（非拒答） | 95.2%（100/105） | **99.0%（104/105）** |
+| 检索命中率 | 99.0%（104/105） | **100%（105/105）** |
+| Top1 文档准确率 | 99.0%（103/105） | **99.0%（104/105）** |
+| Doc-level MRR | 0.9823 | **0.9918** |
+| 拒答正确率 | 100%（10/10） | **100%（10/10）** |
+| 数字事实可溯源率 | 99.5%（181/182） | 98.7%（148/150，未溯源：`m01` 计算差值、`t05` 自行折算年付总价） |
+| 平均耗时 / P95 / 首字 | 14.19 s / 25.97 s / 12.45 s | **6.55 s / 9.52 s / 4.85 s** |
+
+报告：`eval\reports\eval-final115-v3-20261229-111515.md`
+
+#### 修了什么
+
+| 失败项 | 根因 | 修复方式 |
+|---|---|---|
+| `a07`、`h01`（多子问漏答） | `/rag/v3/chat` 走 WorkFlow 管线，实际使用的是 `KB_ANSWER` 槽位，之前只覆盖了 Agent 模式的 `AGENT_MAIN`，补丁根本没生效 | 新增 `KB_ANSWER.md`（头部强约束 + 尾部自查与示例）与 `KNOWLEDGE_TOOL_DESCRIPTION.md`，`apply_prompt_patch.py` 一并写入三个槽位；`a07`/`h01` 修复 |
+| `t08`（多轮追问答非所问） | 改写已正确得到「星云计划企业版包含多少个账号」，但 `glm-4-flash-250414` 在标准档照抄历史里的「标准版 50 个账号」 | 标准档首选改为 `glm-4-flash`（250414 退为备选）；`KB_ANSWER` 加多轮追问正/反例与「只答最新问题」规则；`t08` 连续复测通过 |
+| `f07`（口语化短问句被闸门拦下） | 正确 chunk 精排第 1 但分数仅 0.13（文档名前缀使 rerank 分数整体偏低），低于 0.2 被整批丢弃 | 本地 `rag.search.evidence.min-rerank-score: 0.1`；`f07` 通过，10 道拒答题仍 10/10 |
+| `a02`（并列对象只答标准版） | 单问题里「标准版和企业版分别…」被当作一个问题，只给了一个值 | `KB_ANSWER` 新增「并列对象必须逐个作答」规则与示例；`a02` 连续复测通过 |
+| `t05` 误算年付总价 | 模型自行把月价乘 12 得到 23988 元（错，资料写的是赠 2 个月） | 计算规则收窄为「只有用户明确要求才计算」+ 数字自检；现答「1999×10=19990 元，赠 2 个月」，数字正确但仍属资料外推导，被可溯源指标标出 |
+
+#### 仍未修复的 1 条：`o05`
+
+- 问法：「星云计划通过什么系统采集指标、通过什么系统展示面板？」
+- 现象：单轮跳过改写后 `ruleBasedSplit` 只按 `？。；` 拆分，顿号并列问句没被拆开，整句 embedding 被泛词稀释，`监控与告警` chunk 在精排里排第 19（0.0014 分）→ 答「资料没有明确说明」；而单独问「通过什么系统展示面板？」时目标 chunk 精排第 1（0.79 分）
+- 修复需要改上游 `MultiQuestionRewriteService.java`：单轮分支在 `ruleBasedSplit` 只得到 1 条且原问题含 `、` / `，` 时，改走 LLM 改写拆分（失败再回退规则拆分）。已验证 LLM 改写能正确拆成「星云计划通过什么系统采集指标」「星云计划通过什么系统展示面板」；按约定需用户确认后再改上游代码
+
+### 115 题全覆盖评测（2026-12-28 22:07，修复前基线）
 
 评测集扩到 115 条（单跳 59 / 多跳 36 / 拒答 10 / 多轮 10），配置：11 篇 / 57 chunk / 180-30 / `rerank-local` / 16 线程 / 候选池 20 / 智谱 `glm-4-flash` / `AGENT_MAIN` 与改写补丁。评测前清理了两个分块消融用的重复知识库（`eval_kb_120`、`eval_kb_300`），避免全局检索同时命中 5 个同语料库。
 

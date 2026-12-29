@@ -1,0 +1,233 @@
+{
+  "meta": {
+    "eval_set": "D:\\学习有关\\工作\\项目\\ragent-local\\eval\\eval_set.jsonl",
+    "api": "http://127.0.0.1:9090/api/ragent",
+    "kb_name": "eval_kb_v3",
+    "kb_id": "2137466625354391552",
+    "embedding_model": "qwen3-emb-local",
+    "ingestion_spec": "{\"maxChars\": 180, \"overlapChars\": 30, \"rowsPerChunk\": 50}",
+    "tag": "docname-check",
+    "judge": false,
+    "judge_model": null
+  },
+  "summary": {
+    "total": 4,
+    "correct": 4,
+    "accuracy": 100.0,
+    "answer_total": 4,
+    "answer_correct": 4,
+    "answer_accuracy": 100.0,
+    "retrieval_total": 4,
+    "retrieval_hit": 4,
+    "retrieval_hit_rate": 100.0,
+    "top1_doc_hit": 4,
+    "top1_doc_accuracy": 100.0,
+    "doc_mrr": 1.0,
+    "avg_source_docs": 5.8,
+    "citation_rate": 100.0,
+    "refuse_total": 0,
+    "refuse_correct": 0,
+    "refusal_accuracy": 0.0,
+    "numeric_total_tokens": 7,
+    "numeric_grounded_tokens": 7,
+    "numeric_support_rate": 100.0,
+    "numeric_unsupported_ids": [],
+    "judge_total": 0,
+    "judge_supported": 0,
+    "judge_supported_rate": null,
+    "judge_unsupported_ids": [],
+    "avg_latency_s": 7.17,
+    "p95_latency_s": 7.96,
+    "avg_first_token_s": 5.61
+  },
+  "details": [
+    {
+      "id": "a02",
+      "type": "multi",
+      "question": "星云计划开放平台标准版和企业版的默认限流分别是多少 QPS？",
+      "answer": "星云计划开放平台标准版的默认限流是 20 QPS，企业版的默认限流是 50 QPS。[1](#cite-1)",
+      "expected_doc": "星云计划API接入指南.md",
+      "expected_docs": [
+        "星云计划API接入指南.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划故障排查手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划产品FAQ.md",
+        "星云计划故障排查手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.78,
+      "first_token_s": 4.49,
+      "turns": null
+    },
+    {
+      "id": "a07",
+      "type": "multi",
+      "question": "开放平台上传文档接口的请求类型是什么？单次请求最多上传几个文件？",
+      "answer": "1. 开放平台上传文档接口的请求类型是 `multipart/form-data`。\n2. 单次请求最多上传 10 个文件。",
+      "expected_doc": "星云计划API接入指南.md",
+      "expected_docs": [
+        "星云计划API接入指南.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划版本发布记录.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划故障排查手册.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 7.91,
+      "first_token_s": 6.6,
+      "turns": null
+    },
+    {
+      "id": "h01",
+      "type": "multi",
+      "question": "星云计划的内部代号是什么？计划哪天正式上线？",
+      "answer": "1. 星云计划的内部代号是「蓝鲸」。\n2. 星云计划计划于 2026 年 3 月 15 日正式上线。",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划客户成功案例集.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划客户成功案例集.md",
+        "星云计划运维手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 3,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 7.96,
+      "first_token_s": 6.25,
+      "turns": null
+    },
+    {
+      "id": "t08",
+      "type": "multi_turn",
+      "question": "星云计划标准版包含多少个账号？ -> 那企业版呢？",
+      "answer": "星云计划企业版包含 200 个账号。这一信息来源于文档《星云计划定价与商务政策.md》中的版本权益对比部分 [1](#cite-1)。",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划产品FAQ.md",
+        "星云计划移动端使用指南.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 7.01,
+      "first_token_s": 5.1,
+      "turns": [
+        {
+          "question": "星云计划标准版包含多少个账号？",
+          "answer": "星云计划标准版包含 50 个账号。[1](#cite-1)",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划产品FAQ.md",
+            "星云计划产品FAQ.md",
+            "星云计划API接入指南.md",
+            "星云计划版本发布记录.md"
+          ]
+        },
+        {
+          "question": "那企业版呢？",
+          "answer": "星云计划企业版包含 200 个账号。这一信息来源于文档《星云计划定价与商务政策.md》中的版本权益对比部分 [1](#cite-1)。",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划产品FAQ.md",
+            "星云计划产品FAQ.md",
+            "星云计划移动端使用指南.md",
+            "星云计划API接入指南.md"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "meta": {
+    "eval_set": "D:\\学习有关\\工作\\项目\\ragent-local\\eval\\eval_set.jsonl",
+    "api": "http://127.0.0.1:9090/api/ragent",
+    "kb_name": "eval_kb_v3",
+    "kb_id": "2137466625354391552",
+    "embedding_model": "qwen3-emb-local",
+    "ingestion_spec": "{\"maxChars\": 180, \"overlapChars\": 30, \"rowsPerChunk\": 50}",
+    "tag": "calcrule-check2",
+    "judge": false,
+    "judge_model": null
+  },
+  "summary": {
+    "total": 1,
+    "correct": 1,
+    "accuracy": 100.0,
+    "answer_total": 1,
+    "answer_correct": 1,
+    "answer_accuracy": 100.0,
+    "retrieval_total": 1,
+    "retrieval_hit": 1,
+    "retrieval_hit_rate": 100.0,
+    "top1_doc_hit": 1,
+    "top1_doc_accuracy": 100.0,
+    "doc_mrr": 1.0,
+    "avg_source_docs": 2.0,
+    "citation_rate": 100.0,
+    "refuse_total": 0,
+    "refuse_correct": 0,
+    "refusal_accuracy": 0.0,
+    "numeric_total_tokens": 6,
+    "numeric_grounded_tokens": 5,
+    "numeric_support_rate": 83.3,
+    "numeric_unsupported_ids": [
+      "t05"
+    ],
+    "judge_total": 0,
+    "judge_supported": 0,
+    "judge_supported_rate": null,
+    "judge_unsupported_ids": [],
+    "avg_latency_s": 8.4,
+    "p95_latency_s": 8.4,
+    "avg_first_token_s": 5.98
+  },
+  "details": [
+    {
+      "id": "t05",
+      "type": "multi_turn",
+      "question": "星云计划标准版每月报价是多少？ -> 按年付费呢？",
+      "answer": "星云计划标准版按年付费的价格是 1999 元/月 * 10 个月 = 19990 元。资料中提到按年付费时赠送 2 个月，即支付 10 个月费用可使用 12 个月。[1](#cite-1)",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 6,
+      "numeric_grounded": 5,
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 8.4,
+      "first_token_s": 5.98,
+      "turns": [
+        {
+          "question": "星云计划标准版每月报价是多少？",
+          "answer": "星云计划标准版每月报价是 1999 元。",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        },
+        {
+          "question": "按年付费呢？",
+          "answer": "星云计划标准版按年付费的价格是 1999 元/月 * 10 个月 = 19990 元。资料中提到按年付费时赠送 2 个月，即支付 10 个月费用可使用 12 个月。[1](#cite-1)",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -66,6 +66,24 @@ def main():
 
     call(args.api, "PUT", f"/agents/{aid}/prompts/AGENT_MAIN", {"content": content}, token=token)
     print("[agent] AGENT_MAIN prompt saved")
+
+    # 可选：覆盖知识库工具声明（在工具定义里强调多子问逐项作答与追问指向最新问题）
+    tool_patch = DEFAULT_PATCH.with_name("KNOWLEDGE_TOOL_DESCRIPTION.md")
+    if tool_patch.exists():
+        tool_content = tool_patch.read_text(encoding="utf-8")
+        call(args.api, "PUT", f"/agents/{aid}/prompts/KNOWLEDGE_TOOL_DESCRIPTION", {"content": tool_content}, token=token)
+        print("[agent] KNOWLEDGE_TOOL_DESCRIPTION prompt saved")
+
+    # 可选：覆盖 WorkFlow 知识库应答提示词（/rag/v3/chat 实际使用的答案提示词）
+    kb_patch = DEFAULT_PATCH.with_name("KB_ANSWER.md")
+    if kb_patch.exists():
+        kb_content = kb_patch.read_text(encoding="utf-8")
+        try:
+            call(args.api, "PUT", f"/agents/{aid}/prompts/KB_ANSWER", {"content": kb_content}, token=token)
+            print("[agent] KB_ANSWER prompt saved")
+        except RuntimeError as exc:
+            print(f"[agent] KB_ANSWER skipped: {exc}")
+
     call(args.api, "POST", f"/agents/{aid}/activate", token=token)
     print(f"[agent] activated: {aid}")
     return 0
