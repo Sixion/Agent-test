@@ -18,6 +18,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_NAME = os.environ.get("EMBED_MODEL", "Qwen/Qwen3-Embedding-0.6B-Q")
 RERANK_MODEL = os.environ.get("RERANK_MODEL", "BAAI/bge-reranker-v2-m3-int8")
+# 重排批大小：fastembed 默认 64（按 token 数排序后整批补齐到最长序列）。
+# 试过 8 + 24 线程：单条查询 rerank 略快，但分批改变了量化模型的数值，f07 正确分块精排分从 0.13 掉到 0.1 证据闸门以下被拒答，
+# 且 115 题平均延迟 7.21→8.26s（尾部抖动更大），已回退 64。此开关仅保留作实验用，不要期望是免费的加速
+RERANK_BATCH_SIZE = int(os.environ.get("RERANK_BATCH_SIZE", "64"))
 CACHE_DIR = os.environ.get("FASTEMBED_CACHE_PATH", os.path.join(BASE_DIR, "models"))
 PORT = int(os.environ.get("EMBED_PORT", "11434"))
 HOST = os.environ.get("EMBED_HOST", "127.0.0.1")
@@ -52,8 +56,9 @@ def get_reranker():
             if _reranker is None:
                 print(f"[rerank] loading {RERANK_MODEL} (cache={CACHE_DIR}) ...", flush=True)
                 t0 = time.time()
-                # CPU 推理线程数：默认 min(16, 核数)；实测 32 线程反而因调度开销更慢（20 docs 1.93s vs 0.98s）
-                threads = int(os.environ.get("RERANK_THREADS", max(1, min(16, os.cpu_count() or 4))))
+                # CPU 推理线程数：默认 min(24, 核数)。实测 16→24 线程单次精排约快 5%~10%（40 候选 3 条查询中位合计 4.99→4.64s），
+                # 32 线程反而因调度开销更慢（20 docs 1.93s vs 0.98s）；线程数不影响分数，只影响速度
+                threads = int(os.environ.get("RERANK_THREADS", max(1, min(24, os.cpu_count() or 4))))
                 threads = max(1, threads)
                 _reranker = TextCrossEncoder(model_name=RERANK_MODEL, cache_dir=CACHE_DIR, threads=threads)
                 print(f"[rerank] model ready in {time.time() - t0:.1f}s (threads={threads})", flush=True)
@@ -180,7 +185,7 @@ class Handler(BaseHTTPRequestHandler):
 
             t0 = time.time()
             with _rerank_lock:
-                raw_scores = list(get_reranker().rerank(query, docs))
+                raw_scores = list(get_reranker().rerank(query, docs, batch_size=RERANK_BATCH_SIZE))
             scored = []
             for i, raw in enumerate(raw_scores):
                 s = _sigmoid(float(raw))
