@@ -68,25 +68,31 @@
     - 限流：`FairDistributedRateLimiter.submitSafely` 在线程池拒绝时降级为调用线程同步执行；临时 `max-concurrent=3` 复测，6 并发下 3 个正常完成、3 个在 1.4~1.9 s 内收到完整 `meta → reject → finish(REJECTED) → done`（修复前会挂起到 240 s 客户端超时）
     - 上下文：`CompletionPayload` 新增 `contextChunks`（实际进入模型的全部 chunk，按文档去重前），`StreamChatPipeline` 组装后经 `StreamCallback.onContextChunks` 回传
     - 评测脚本 `--evidence-pool` 新增 `context` 并设为默认；全量 `eval-final115-context-judge`：**115/115**、Top1 105/105、MRR 1.0、拒答 10/10、数字可溯源 97.0%、LLM 裁判 105/105、105 题全部命中上下文证据池，平均 4.73 s / P95 8.14 s / 首字 3.08 s（含裁判调用）
+14. **130 题难例评测：长文档 / 跨文档冲突 / hard negative**
+    - 语料 11 篇 / 57 chunk → 13 篇 / 81 chunk：新增 20 chunk 长文档《星云计划企业版部署与容量规划指南》（约 4300 字、17 小节）与 4 chunk《星云计划产品更新公告（2026 年 12 月）》（单知识库文档数上限 5000 → 20000、企业版新增公有云托管，与旧指南冲突）
+    - 评测集 115 → 130 题（单跳 67 / 多跳 38 / 拒答 15 / 多轮 10）：长文档 8 题（`L01`~`L08`）、跨文档冲突 2 题（`X01`/`X02`）、hard negative 拒答 5 题（`hn01`~`hn05`）
+    - 首次全量 128/130 暴露 2 个问题：`L08` 容量估算示例只答默认配置、`f07` 编造「点击忘记密码→输入邮箱→发验证码」操作步骤被 LLM 裁判抓到 → `KB_ANSWER` 头部补 3 条规则（不编造操作步骤与界面细节 / 估算示例题答到最终结果 / 更新公告优先）；第一版公告规则因依赖未进上下文的声明 chunk 导致 `X01` 退回 5000，改写成不依赖声明句后恢复
+    - 最终 `eval-final130-judge-v2`：**130/130 = 100%**、Top1 114/115（99.1%）、MRR 0.9957、拒答 15/15、LLM 裁判 115/115、数字可溯源 97.6%、平均 5.43 s / P95 9.55 s / 首字 3.33 s（含裁判调用）；原 115 题无回归
 
 ## 评测结果
 
-### 115 条全覆盖评测（当前，GPU fp16 精排）
+### 130 条全覆盖评测（当前，GPU fp16 精排 + 难例集）
 
-评测集 115 条（单跳 59 / 多跳 36 / 拒答 10 / 多轮 10），覆盖全部 11 篇语料。最终配置：11 篇 / 57 chunk / 180-30 / `rerank-local`（本地精排，GPU fp16）/ `recall-budget: 40` + `rerank-candidate-limit: 40` / 证据闸门 `0.1` / 标准档 `glm-4-flash` 优先 / 三个提示词补丁（`AGENT_MAIN` + `KNOWLEDGE_TOOL_DESCRIPTION` + `KB_ANSWER`）/ 单轮并列子问走 LLM 拆分。
+评测集 130 条（单跳 67 / 多跳 38 / 拒答 15 / 多轮 10），覆盖全部 13 篇语料（11 篇原始/干扰文档 + 20 chunk 长文档 + 4 chunk 更新公告）。配置：13 篇 / 81 chunk / 180-30 / `rerank-local`（GPU fp16）/ `recall-budget: 40` + `rerank-candidate-limit: 40` / 证据闸门 `0.1` / 标准档 `glm-4-flash` 优先 / 三个提示词补丁（`AGENT_MAIN` + `KNOWLEDGE_TOOL_DESCRIPTION` + `KB_ANSWER`）/ 单轮并列子问走 LLM 拆分。
 
 | 指标 | 数值 |
 |---|---|
-| 总正确率 | **100%（115/115）** |
-| 答案准确率（非拒答） | **100%（105/105）** |
-| 检索命中率 | 100%（105/105） |
-| Top1 文档准确率 | **100%（105/105）** |
-| Doc-level MRR | **1.0** |
-| 拒答正确率 | 100%（10/10） |
-| 数字事实可溯源率 | 97.0%（164/169，未溯源：`m01`/`t05` 计算值、`p12` 自拟示例数字） |
-| 平均耗时 / P95 / 首字 | **4.79 s / 8.39 s / 3.09 s** |
+| 总正确率 | **100%（130/130）** |
+| 答案准确率（非拒答） | **100%（115/115）** |
+| 检索命中率 | 100%（115/115） |
+| Top1 文档准确率 | 99.1%（114/115，`X01` 首引 FAQ） |
+| Doc-level MRR | 0.9957 |
+| 拒答正确率 | 100%（15/15，含 5 条 hard negative） |
+| 数字事实可溯源率 | 97.6%（205/210，未溯源：`m01`/`t05` 计算值、`p12` 自拟示例数字） |
+| LLM 裁判支持率 | **100%（115/115，上下文证据池）** |
+| 平均耗时 / P95 / 首字 | 5.43 s / 9.55 s / 3.33 s（含裁判调用） |
 
-主报告：`ragent-local/eval/reports/eval-final115-gpu-20261229-152038.md`（CPU int8 上一轮：`eval-final115-v4-20261229-114738.md`，同为 115/115，平均 7.21 s / P95 11.31 s / 首字 5.52 s，数字可溯源 97.3%）；并发闸门 + 上下文证据池 + LLM 裁判回归：`eval-final115-context-judge-20261229-181703.md`（115/115、裁判 105/105、数字可溯源 97.0%、平均 4.73 s / P95 8.14 s / 首字 3.08 s）。迭代过程（95.7% → 99.1% → 100% → GPU 4.79 s）与根因分析见 `ragent-local/README.md` 与 `docs/interview-guide.md`。
+主报告：`ragent-local/eval/reports/eval-final130-judge-v2-20261229-190524.md`。纯问答无裁判的 GPU fp16 轮（115 题）：`eval-final115-gpu-20261229-152038.md`（115/115、平均 4.79 s / P95 8.39 s / 首字 3.09 s）；上下文证据池 + 裁判轮（115 题）：`eval-final115-context-judge-20261229-181703.md`（115/115、裁判 105/105、平均 4.73 s）。迭代过程（95.7% → 99.1% → 100% → GPU 4.79 s → 130 题难例 100%）与根因分析见 `ragent-local/README.md` 与 `docs/interview-guide.md`。
 
 ### 53 条全覆盖评测（历史，本地 rerank + glm-4-flash + 查询改写补丁）
 
@@ -132,7 +138,7 @@ noop 下 `c02`（加密密钥轮换周期）因正确 chunk 未进上下文而�
     ├── start-all.bat / stop-all.bat / bin/run-*.bat
     ├── config/            # application.yaml 覆盖配置、prompt 补丁
     ├── embed-server/      # 本地 Embedding + Rerank 服务（fastembed）
-    ├── eval/              # 语料（11 篇）、评测集（115 条）、run_eval.py、reports/
+    ├── eval/              # 语料（13 篇）、评测集（130 条）、run_eval.py、reports/
     ├── scripts/           # apply_prompt_patch.py、download_models.py、prepare_rerank_fp16.py、load_test.py、convert_to_md.py
     ├── sql/               # 初始化 SQL（vector(1024)）
     └── docker-compose.yaml
