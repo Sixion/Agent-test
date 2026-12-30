@@ -63,6 +63,17 @@ def keywords_ok(answer: str, groups) -> bool:
     return all(any(norm(alt) in a for alt in group) for group in (groups or []))
 
 
+def detect_docname_leaks(answer: str, doc_names) -> list:
+    """答案正文里直接出现的知识库文档名（含不带 .md 后缀的标题），按文档名去重。"""
+    ans = answer or ""
+    hits = []
+    for name in sorted(doc_names or [], key=len, reverse=True):
+        base = name[:-3] if name.endswith(".md") else name
+        if name in ans or (len(base) >= 4 and base in ans):
+            hits.append(name)
+    return sorted(set(hits))
+
+
 # ---- 行内引用角标合规性（前端只认 Markdown 链接 [N](#cite-N)，且要求 N 与链接编号一致）----
 CITE_CANON = re.compile(r"\[(\d+)\]\(#cite-(\d+)\)")
 CITE_PLACEHOLDER = re.compile(r"\[N\]\(#cite-(\d+)\)", re.I)
@@ -608,9 +619,11 @@ def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = F
 
     if is_refuse:
         inline_mode, inline_detail, sent_total, sent_cited = None, None, None, None
+        doc_leaks = []
     else:
         inline_mode, inline_detail = parse_inline_citations(answer)
         sent_total, sent_cited = sentence_stats(answer)
+        doc_leaks = detect_docname_leaks(answer, doc_chunks.keys()) if doc_chunks else []
 
     # ---- 逐句引用归因（可选 --cite-audit）：被引资料是否真的支撑该句 ----
     # 边界说明（「资料未提及…」「无法确认…」）不是事实主张，不参与归因核查
@@ -683,6 +696,7 @@ def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = F
         "inline_citation": inline_detail,
         "sentence_total": sent_total,
         "sentence_cited": sent_cited,
+        "docname_leaks": doc_leaks,
         "cite_audit": cite_audit_detail,
         "messageStatus": last.get("messageStatus"),
         "rejected": last.get("rejected"),
@@ -729,6 +743,7 @@ def summarize(results):
     cite_missing_ids = [r["id"] for r in cite_items if r["inline_citation_mode"] == "none"]
     sent_total = sum(r.get("sentence_total") or 0 for r in cite_items)
     sent_cited = sum(r.get("sentence_cited") or 0 for r in cite_items)
+    leak_items = [r for r in non_refuse if r.get("docname_leaks")]
     audit_items = [r for r in non_refuse if r.get("cite_audit")]
     audit_total = sum((r.get("cite_audit") or {}).get("judged") or 0 for r in audit_items)
     audit_supported = sum((r.get("cite_audit") or {}).get("supported") or 0 for r in audit_items)
@@ -776,6 +791,9 @@ def summarize(results):
         "sentence_total": sent_total,
         "sentence_cited": sent_cited,
         "sentence_citation_rate": pct(sent_cited, sent_total),
+        "docname_clean": len(non_refuse) - len(leak_items),
+        "docname_clean_rate": pct(len(non_refuse) - len(leak_items), len(non_refuse)),
+        "docname_leak_ids": [r["id"] for r in leak_items],
         "cite_audit_total": audit_total,
         "cite_audit_supported": audit_supported,
         "cite_audit_support_rate": round(100.0 * audit_supported / audit_total, 1) if audit_total else None,
@@ -820,6 +838,7 @@ def write_report(results, summary, out_dir: Path, meta: dict):
             f"纯文本 {len(summary.get('inline_citation_plain_only_ids') or [])}、"
             f"无角标 {len(summary.get('inline_citation_missing_ids') or [])}） |"
             if summary.get("inline_citation_total") else "- |"),
+        f"| 正文不报文档名（未出现文档标题/文件名） | {summary.get('docname_clean_rate')}%（{summary.get('docname_clean')}/{summary['answer_total']}；泄露 {len(summary.get('docname_leak_ids') or [])} 题） |",
         f"| 句子级角标覆盖率（带规范角标的正文字句） | " + (
             f"{summary.get('sentence_citation_rate')}%（{summary.get('sentence_cited')}/{summary.get('sentence_total')}） |"
             if summary.get("sentence_total") is not None else "- |"),
@@ -967,6 +986,7 @@ def main():
     print(f"top1 doc accuracy   : {summary['top1_doc_accuracy']}% ({summary['top1_doc_hit']}/{summary['retrieval_total']}), MRR={summary['doc_mrr']}, avg docs={summary['avg_source_docs']}")
     print(f"citation rate       : {summary['citation_rate']}%")
     if summary.get("inline_citation_total"):
+        print(f"docname clean       : {summary.get('docname_clean_rate')}% ({summary.get('docname_clean')}/{summary['answer_total']}), leaks={len(summary.get('docname_leak_ids') or [])}")
         print(f"inline citation     : {summary['inline_citation_rate']}% ({summary['inline_citation_ok']}/{summary['inline_citation_total']}), "
               f"placeholder={len(summary.get('inline_citation_placeholder_ids') or [])}, "
               f"backtick={len(summary.get('inline_citation_backtick_ids') or [])}, "

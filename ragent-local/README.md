@@ -210,7 +210,44 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 全量：115/115、Top1 105/105、MRR 1.0、拒答 10/10
 - 代价：平均耗时 +0.66 s、P95 +1.79 s、首字 +0.67 s（召回/精排候选 20→40，另 `p02`/`k05`/`o05` 多一次 FAST 档拆分调用）
 
-### 行内引用合规审计、规则修复与逐句引用归因（2026-12-30 13:00，当前）
+### 前端角标兜底、文档名泄露度量与两条被否定的改进（2026-12-30 14:10，当前）
+
+**1) 前端角标兜底：纯文本 `[1][2]` 也能点开**
+
+上一轮发现 `glm-4-flash` 有 9 题只写纯文本角标（`s02`/`s04`/`s05`/`t02`/`o01`/`t07`/`t13`/`t17`/`X05`），而 `MarkdownRenderer` 的 `resolveCitationIndexes` 在正文没有任何规范链接 `[N](#cite-N)` 时返回空集合，`remarkPlainSourceCitations` 不会把这些 `[1]` 升级成角标。本轮修改上游前端（已确认）：
+
+- 把 `resolveCitationIndexes` 抽到 `frontend/src/components/chat/citationIndexes.ts`：仍优先收集规范角标；若一个都没有，则检查正文的 `[N]`/`【N】` 是否命中 `sources[].index`，命中才进入引用模式（并补全 `sources` 里的编号）；无 `sources`、编号对不上、只有普通 Markdown 链接时仍返回 `[]`，避免把普通 `[1]` 误升级
+- `MarkdownRenderer.tsx` 改为导入该函数；新增 `frontend/tests/citation-fallback.check.mjs`（esbuild 打包纯函数，9 条断言，`node tests/citation-fallback.check.mjs` 通过）；`npx tsc -p tsconfig.app.json --noEmit` 0 错误、`npm run build` 成功
+- 按 v5 报告口径估算：可渲染角标题从 104/131（79.4%）→ **113/131（86.3%）**；剩余 18 题整篇无角标属模型遵循度问题
+
+**2) 新增确定性指标「正文不报文档名」**
+
+提示词要求正文不写文档名，但 `glm-4-flash` 常在长答案里写「根据《星云计划运维手册.md》…」或附「依据：- xxx.md」清单。`run_eval.py` 新增 `detect_docname_leaks`（文档全名或去掉 `.md` 的标题出现在正文即算泄露）与汇总「正文不报文档名」，全量 v6：**115/131 = 87.8%**，泄露 16 题（`m02`/`a03`/`k04`/`f02`/`d04`/`t04`/`mb06`/`v05`/`v06`/`o01`/`L06`/`X01`/`L08`/`t18`/`cal01`/`cal02`）。尝试再加提示词（自查第 8 条 + 示例五）无效果（回复里依然照写，且子集测试 `L06`/`cal02` 抖动），已回退提示词，只保留度量
+
+**3) 两条被数据否定的改进（都回退了）**
+
+| 尝试 | 做法 | 结果 |
+|---|---|---|
+| 文档时效加权（改上游 6 个 Java 文件） | 元数据富化把 `update_time` 带到 `RetrievedChunk.docUpdatedAt`，`RerankPostProcessor` 在精排分上加 0~weight 线性加分（`minSpanHours=12`、`weight=0.03`），3 条单测通过 | X04 的 Top1 从运维手册升到部署指南（正确），但 **X01 的 Top1 变成部署指南（正文写旧值 5000），模型据此回答「5000 个文档」从正确变错误**——`update_time` 是入库时间、不代表内容生效时间，且公告与指南只差 3 分钟。风险大于收益，`git checkout` 回退 6 个文件并移除本地配置 |
+| 提示词禁用文档名 | 自查第 8 条 + 示例五（正确/错误回答） | 20 题子集测试泄露仍 10/18、`L06`/`cal02` 失败，无收益，已回退 |
+
+**4) 全量 150 题复测（`eval-final150-v6-20261230-140602`，无裁判）**
+
+| 指标 | v5（含裁判） | v6（本轮） |
+|---|---|---|
+| 总正确率 | 98.7%（148/150） | 98.7%（148/150，`L08` + `cal02`） |
+| 检索 / Top1 / MRR | 100% / 98.5% / 0.9924 | 100% / 98.5% / 0.9924 |
+| 拒答 | 19/19 | 19/19 |
+| 数字可溯源 | 95.1% | 95.1%（250/263） |
+| 正文不报文档名 | - | 87.8%（115/131，泄露 16） |
+| 行内角标规范率 | 79.4%（104/131） | 76.3%（100/131；纯文本 9、无角标 22） |
+| 句子级角标覆盖率 | 38.3% | 37.1%（117/315） |
+| 平均 / P95 / 首字 | 4.83 / 7.79 / 3.18 s | 4.74 / 7.70 / 3.13 s |
+
+- 后端与前一日提示词未变，波动的 `cal02`/角标率属小模型采样抖动；`L08`/`cal02` 两个已知小模型推理弱点不变
+- 新增离线单测 `eval/test_metrics.py`（14 条，覆盖行内角标模式、句级统计、文档名泄露、拒答判定；命令：`cd ragent-local\eval && python -m unittest test_metrics -v`）
+
+### 行内引用合规审计、规则修复与逐句引用归因（2026-12-30 13:00，历史）
 
 **1) 发现「引用率 100%」是口径陷阱**
 
@@ -634,4 +671,7 @@ WARN FairDistributedRateLimiter : [rag:global:chat] onTimeout(fallback) 提交�
 | `ragent\infra-ai\...\infra\chat\StreamCallback.java` / `ForwardingStreamCallback.java` | 新增 `onContextChunks` 默认方法并透传 |
 | `ragent\rag\...\rag\service\handler\StreamChatEventHandler.java` | 暂存 `contextChunks` 并写入 finish / cancel 载荷 |
 | `ragent\rag\...\rag\service\pipeline\StreamChatPipeline.java` | 检索后把 `intentChunks` 中全部 chunk 去重组装为 `contextChunks` 回调（在按文档去重前，保留同文档多个片段） |
+| `ragent\frontend\src\components\chat\citationIndexes.ts` | 新增未跟踪文件：抽取 `resolveCitationIndexes`，正文无规范 `[N](#cite-N)` 但纯文本 `[N]`/`【N】` 能与 `sources.index` 对上时回退进入引用模式 |
+| `ragent\frontend\src\components\chat\MarkdownRenderer.tsx` | **修改上游跟踪文件**（用户确认）：改为从 `citationIndexes.ts` 导入 `resolveCitationIndexes`，去掉内联实现 |
+| `ragent\frontend\tests\citation-fallback.check.mjs` | 新增未跟踪测试：9 条断言覆盖规范角标 / 仅纯文本 / 中文方括号 / 无 sources / 对不上编号 / 普通 Markdown 链接 |
 | `ragent-local\sql\01_schema.sql` | 本地初始化脚本，向量列改为 `vector(1024)` |
