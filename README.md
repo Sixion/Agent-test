@@ -4,7 +4,6 @@
 
 - `ragent/`：上游 ragent 源码（Java 21/Spring Boot + React/TypeScript），新增三个未跟踪类（智谱对话、本地 Rerank、上下文片段 DTO），另对查询改写、限流回调兜底、finish 事件上下文片段做了补丁（均经确认，见文末「相对上游 ragent 的改动」）
 - `ragent-local/`：本地一键部署配置、脚本、语料与评测报告，全部模型走**免费方案**（智谱免费档 + 本地 Embedding / Rerank；Rerank 有 CUDA 时自动走 GPU fp16，否则 CPU int8）
-- `docs/interview-guide.md`：面试讲解指南（架构、核心链路、本地化改造、评测数据、踩坑与高频问答）
 
 ## 快速开始
 
@@ -129,7 +128,7 @@
 | 逐句引用归因支持率 | - | 95.1%（117/123）→ 修正口径 **98.3%（115/117）** |
 | 平均耗时 / P95 / 首字 | **4.74 s / 7.70 s / 3.13 s** | 4.83 s / 7.79 s / 3.18 s |
 
-主报告：`ragent-local/eval/reports/eval-final150-v6-20261230-140602.md`（无裁判，含文档名度量）；引用合规与逐句归因轮：`eval-final150-v5-cite-audit-20261230-125554.md`；稳定性轮：`eval-final150-v3-20261230-111507.md`（149/150）。失败项 `L08`（上下文有 780 GB 仍答 600 GB）与偶发 `cal02`（跳过 ×1.5 系数）均为 `glm-4-flash` 推理弱点。本轮已把前端纯文本角标兜底落地（`citationIndexes.ts` + 9 条前端断言），并验证否定了「文档时效加权（入库时间）」与「提示词禁用文档名」两条改动（详见 `ragent-local/README.md`）。上一版 130 题满分轮：`eval-final130-judge-v2-20261229-190524.md`。迭代过程（95.7% → 99.1% → 100% → GPU 4.79 s → 130 题 100% → 150 题 149/150 → 引用合规 79.4% + 逐句归因 98.3% → 前端兜底 86.3%）与根因分析见 `ragent-local/README.md` 与 `docs/interview-guide.md`。
+主报告：`ragent-local/eval/reports/eval-final150-v6-20261230-140602.md`（无裁判，含文档名度量）；引用合规与逐句归因轮：`eval-final150-v5-cite-audit-20261230-125554.md`；稳定性轮：`eval-final150-v3-20261230-111507.md`（149/150）。失败项 `L08`（上下文有 780 GB 仍答 600 GB）与偶发 `cal02`（跳过 ×1.5 系数）均为 `glm-4-flash` 推理弱点。本轮已把前端纯文本角标兜底落地（`citationIndexes.ts` + 9 条前端断言），并验证否定了「文档时效加权（入库时间）」与「提示词禁用文档名」两条改动（详见 `ragent-local/README.md`）。上一版 130 题满分轮：`eval-final130-judge-v2-20261229-190524.md`。迭代过程（95.7% → 99.1% → 100% → GPU 4.79 s → 130 题 100% → 150 题 149/150 → 引用合规 79.4% + 逐句归因 98.3% → 前端兜底 86.3%）与根因分析见 `ragent-local/README.md`。
 
 ### 53 条全覆盖评测（历史，本地 rerank + glm-4-flash + 查询改写补丁）
 
