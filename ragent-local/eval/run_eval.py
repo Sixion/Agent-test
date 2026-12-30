@@ -63,6 +63,119 @@ def keywords_ok(answer: str, groups) -> bool:
     return all(any(norm(alt) in a for alt in group) for group in (groups or []))
 
 
+# ---- 行内引用角标合规性（前端只认 Markdown 链接 [N](#cite-N)，且要求 N 与链接编号一致）----
+CITE_CANON = re.compile(r"\[(\d+)\]\(#cite-(\d+)\)")
+CITE_PLACEHOLDER = re.compile(r"\[N\]\(#cite-(\d+)\)", re.I)
+CITE_PLAIN = re.compile(r"\[(\d+)\](?!\()")
+CITE_LINK = re.compile(r"\[[^\]]*\]\(#cite-\d+\)")
+
+
+def _strip_code_cite_spans(ans: str):
+    """把行内代码里的引用标记拆出来（反引号包裹的 `[1](#cite-1)` 前端会渲染成代码而不是角标）。"""
+    backtick = []
+
+    def repl(m):
+        span = m.group(0)
+        if "(#cite-" in span:
+            backtick.append(span)
+            return ""
+        return span
+
+    stripped = re.sub(r"`[^`\n]*`", repl, ans)
+    return stripped, backtick
+
+
+def parse_inline_citations(answer: str):
+    """返回 (模式, 明细)。模式用于提示词/前端渲染视角的合规性判断。"""
+    ans = answer or ""
+    visible, backtick_spans = _strip_code_cite_spans(ans)
+    pairs = CITE_CANON.findall(visible)
+    canonical = sum(1 for a, b in pairs if a == b)
+    mismatch = sum(1 for a, b in pairs if a != b)
+    placeholder = len(CITE_PLACEHOLDER.findall(visible))
+    plain = len(CITE_PLAIN.findall(visible))
+    backtick = len(backtick_spans)
+    if placeholder and canonical:
+        mode = "placeholder+canonical"
+    elif placeholder:
+        mode = "placeholder"
+    elif backtick and canonical:
+        mode = "canonical+backtick"
+    elif backtick:
+        mode = "backtick"
+    elif canonical and plain:
+        mode = "canonical+plain"
+    elif canonical:
+        mode = "canonical"
+    elif plain:
+        mode = "plain"
+    elif mismatch:
+        mode = "mismatch"
+    else:
+        mode = "none"
+    return mode, {"canonical": canonical, "mismatch": mismatch, "placeholder": placeholder,
+                  "plain": plain, "backtick": backtick}
+
+
+def answer_units(answer: str):
+    """把答案切成「正文单元」（句/列表项），每项带规范角标编号列表。"""
+    tokens = []
+
+    def protect(m):
+        tokens.append(m.group(0))
+        return f"\uE000{len(tokens) - 1}\uE001"
+
+    protected = CITE_LINK.sub(protect, answer or "")
+    lines = [ln.strip() for ln in protected.splitlines()]
+    merged = []
+    for ln in lines:
+        if not ln:
+            continue
+        if re.fullmatch(r"(?:\uE000\d+\uE001)+", ln) and merged:
+            merged[-1] += ln
+        else:
+            merged.append(ln)
+
+    def merge_pieces(pieces):
+        fixed = []
+        for piece in pieces:
+            s = piece.strip()
+            if not s:
+                continue
+            # 句末角标被切到下一片段：把开头的纯角标片段并回上一句
+            m = re.match(r"^((?:\uE000\d+\uE001)+)(.*)$", s, re.S)
+            if m and fixed:
+                fixed[-1] += m.group(1)
+                if m.group(2).strip():
+                    fixed.append(m.group(2))
+            else:
+                fixed.append(s)
+        return fixed
+
+    units = []
+    for ln in merged:
+        for raw in merge_pieces(re.split(r"(?<=[。！？!?;；])", ln)):
+            raw = re.sub(r"^([-*•]\s+|\d+[.、)]\s*|#+\s*)", "", raw.strip())
+            core = re.sub(r"[\uE000\uE001]", "", raw)
+            core = re.sub(r"[#*_`>|:\-\s]", "", core)
+            if len(core) < 6:
+                continue
+            restored = re.sub(r"\uE000(\d+)\uE001", lambda m: tokens[int(m.group(1))], raw)
+            cites = []
+            for a, b in CITE_CANON.findall(restored):
+                if a == b and int(a) not in cites:
+                    cites.append(int(a))
+            clean = re.sub(r"\s+", " ", CITE_LINK.sub("", restored)).strip()
+            units.append({"text": clean, "cites": cites})
+    return units
+
+
+def sentence_stats(answer: str):
+    """统计「带规范角标的正文字句 / 全部正文字句」。"""
+    units = answer_units(answer)
+    return len(units), sum(1 for u in units if u["cites"])
+
+
 class Api:
     def __init__(self, base: str, token: str = ""):
         self.base = base.rstrip("/")
@@ -293,6 +406,66 @@ def judge_groundedness(question: str, answer: str, evidence: str, model: str = "
     return {"supported": None, "reason": "judge parse error"}
 
 
+def judge_citation_attribution(question: str, units, evidence_by_index: dict,
+                               model: str = "glm-4-flash", timeout: int = 120):
+    """逐句核查：每条主张是否被它引用的资料支撑。units: [{i, text, cites}]；返 {i: {supported, reason}}。"""
+    key = load_zhipu_key()
+    claim_lines = []
+    for u in units:
+        cite_txt = "".join(f"[{c}]" for c in u["cites"])
+        claim_lines.append(f"{u['i']}. 主张：{u['text']}（引用资料：{cite_txt}）")
+    ev_lines = []
+    for idx in sorted({c for u in units for c in u["cites"]}):
+        txt = (evidence_by_index.get(idx) or "").strip()
+        ev_lines.append(f"【资料{idx}】\n{txt[:4000]}")
+    prompt = (
+        "你是严格的 RAG 引用归因核查员。下面每条「主张」标注了它引用的资料编号，"
+        "请逐条判断该主张的关键事实是否都能由它所引用的【资料】支撑。\n"
+        "规则：\n"
+        "- 允许同义改写、概括、单位/格式换算以及基于资料数字的简单计算；\n"
+        "- 若主张中的事实、数字或结论在它所引用的资料中找不到，或引用编号与该资料无关，判为不支持；\n"
+        "- 「资料未提及…」「无法确认…」这类边界说明不是事实主张，不算不支持；\n"
+        "- 只依据给定的【资料】判断，不要使用外部知识；\n"
+        "- 只输出 JSON，不要多余文字：{\"results\":[{\"i\":1,\"supported\":true,\"reason\":\"不超过30字\"}]}\n\n"
+        f"【问题】{question}\n\n【待核查主张】\n" + "\n".join(claim_lines)
+        + "\n\n【引用资料】\n" + "\n\n".join(ev_lines)
+    )
+    body = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0,
+        "stream": False,
+    }
+    for attempt in range(3):
+        try:
+            r = requests.post(
+                ZHIPU_CHAT_URL,
+                json=body,
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                timeout=timeout,
+            )
+            r.raise_for_status()
+            content = r.json()["choices"][0]["message"]["content"]
+            m = re.search(r"\{.*\}", content, re.S)
+            data = json.loads(m.group(0)) if m else {}
+            by_i = {}
+            for item in data.get("results") or []:
+                try:
+                    by_i[int(item.get("i"))] = {
+                        "supported": bool(item.get("supported")),
+                        "reason": str(item.get("reason", ""))[:100],
+                    }
+                except Exception:  # noqa: BLE001
+                    continue
+            if by_i:
+                return by_i
+        except Exception as exc:  # noqa: BLE001
+            if attempt == 2:
+                return {"error": str(exc)[:120]}
+            time.sleep(3 * (attempt + 1))
+    return {}
+
+
 # ---------------------------- 对话与 SSE 解析 ----------------------------
 
 def ask(api: Api, question: str, conversation_id: str = None, timeout: int = 240):
@@ -364,7 +537,7 @@ def ask(api: Api, question: str, conversation_id: str = None, timeout: int = 240
 
 
 def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = False, judge_model: str = "glm-4-flash",
-                  evidence_pool: str = "context"):
+                  evidence_pool: str = "context", cite_audit: bool = False):
     turns = item.get("turns") or [item["question"]]
     conv = None
     last = None
@@ -433,6 +606,60 @@ def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = F
                 judge_supported, judge_reason = j.get("supported"), j.get("reason")
                 time.sleep(0.3)
 
+    if is_refuse:
+        inline_mode, inline_detail, sent_total, sent_cited = None, None, None, None
+    else:
+        inline_mode, inline_detail = parse_inline_citations(answer)
+        sent_total, sent_cited = sentence_stats(answer)
+
+    # ---- 逐句引用归因（可选 --cite-audit）：被引资料是否真的支撑该句 ----
+    # 边界说明（「资料未提及…」「无法确认…」）不是事实主张，不参与归因核查
+    boundary_re = re.compile(r"未提及|没有提及|未提到|没有提到|未明确|没有明确|无法确认|无法确定|无法判断|无法提供|无法回答|资料不足|信息不足|没有足够")
+    cite_audit_detail = None
+    if cite_audit and not is_refuse:
+        units = answer_units(answer)
+        cited_units = [u for u in units if u["cites"] and not boundary_re.search(u["text"])]
+        if cited_units:
+            idx_to_doc = {}
+            for s in last.get("sources") or []:
+                try:
+                    idx_to_doc[int(s.get("index"))] = s.get("docName")
+                except (TypeError, ValueError):
+                    continue
+            ctx_by_doc = {}
+            for c in last.get("contextChunks") or []:
+                dn = c.get("docName")
+                t = (c.get("text") or "").strip()
+                if dn and t:
+                    arr = ctx_by_doc.setdefault(dn, [])
+                    if t not in arr:
+                        arr.append(t)
+            ev_by_idx = {}
+            for idx, dn in idx_to_doc.items():
+                texts = ctx_by_doc.get(dn) or ((doc_chunks or {}).get(dn) or [])
+                if texts:
+                    ev_by_idx[idx] = "\n\n".join(texts)[:6000]
+            payload = [{"i": i + 1, "text": u["text"], "cites": u["cites"]}
+                       for i, u in enumerate(cited_units[:12])]
+            verdicts = judge_citation_attribution(" -> ".join(turns), payload, ev_by_idx, model=judge_model)
+            details = []
+            supported = judged = 0
+            for p in payload:
+                v = verdicts.get(p["i"]) if isinstance(verdicts, dict) else None
+                sup = None if not v else v.get("supported")
+                if sup is True:
+                    supported += 1
+                if sup is not None:
+                    judged += 1
+                details.append({"sentence": p["text"], "cites": p["cites"], "supported": sup,
+                                "reason": (v or {}).get("reason", "") if isinstance(v, dict) else ""})
+            cite_audit_detail = {"total": len(units), "cited": len(cited_units), "audited": len(payload),
+                                 "judged": judged, "supported": supported, "details": details}
+        else:
+            cite_audit_detail = {"total": len(units), "cited": 0, "audited": 0, "judged": 0,
+                                 "supported": 0, "details": []}
+        time.sleep(0.3)
+
     return {
         "id": item["id"],
         "type": item.get("type"),
@@ -452,6 +679,11 @@ def evaluate_item(api: Api, item: dict, doc_chunks: dict = None, judge: bool = F
         "evidence_modes": evidence_modes,
         "judge_supported": judge_supported,
         "judge_reason": judge_reason,
+        "inline_citation_mode": inline_mode,
+        "inline_citation": inline_detail,
+        "sentence_total": sent_total,
+        "sentence_cited": sent_cited,
+        "cite_audit": cite_audit_detail,
         "messageStatus": last.get("messageStatus"),
         "rejected": last.get("rejected"),
         "latency_s": last.get("total_s"),
@@ -482,6 +714,29 @@ def summarize(results):
     num_unsupported = [r["id"] for r in results if r.get("numeric_total") and (r.get("numeric_grounded") or 0) < r["numeric_total"]]
     judged = [r for r in results if r.get("judge_supported") is not None]
     judge_ok = sum(1 for r in judged if r.get("judge_supported"))
+    cite_items = [r for r in non_refuse if r.get("inline_citation_mode")]
+    cite_ok_ids = []
+    for r in cite_items:
+        detail = r.get("inline_citation") or {}
+        if (detail.get("canonical") or 0) >= 1 and not detail.get("placeholder") \
+                and not detail.get("backtick") and not detail.get("mismatch"):
+            cite_ok_ids.append(r["id"])
+    cite_placeholder_ids = [r["id"] for r in cite_items
+                            if (r.get("inline_citation") or {}).get("placeholder")]
+    cite_backtick_ids = [r["id"] for r in cite_items
+                         if (r.get("inline_citation") or {}).get("backtick")]
+    cite_plain_ids = [r["id"] for r in cite_items if r["inline_citation_mode"] == "plain"]
+    cite_missing_ids = [r["id"] for r in cite_items if r["inline_citation_mode"] == "none"]
+    sent_total = sum(r.get("sentence_total") or 0 for r in cite_items)
+    sent_cited = sum(r.get("sentence_cited") or 0 for r in cite_items)
+    audit_items = [r for r in non_refuse if r.get("cite_audit")]
+    audit_total = sum((r.get("cite_audit") or {}).get("judged") or 0 for r in audit_items)
+    audit_supported = sum((r.get("cite_audit") or {}).get("supported") or 0 for r in audit_items)
+    audit_unsupported_ids = []
+    for r in audit_items:
+        a = r.get("cite_audit") or {}
+        if a.get("judged") and (a.get("supported") or 0) < a.get("judged"):
+            audit_unsupported_ids.append(r["id"])
     return {
         "total": total,
         "correct": correct,
@@ -511,6 +766,20 @@ def summarize(results):
         "judge_supported": judge_ok,
         "judge_supported_rate": round(100.0 * judge_ok / len(judged), 1) if judged else None,
         "judge_unsupported_ids": [r["id"] for r in judged if not r.get("judge_supported")],
+        "inline_citation_total": len(cite_items),
+        "inline_citation_ok": len(cite_ok_ids),
+        "inline_citation_rate": pct(len(cite_ok_ids), len(cite_items)),
+        "inline_citation_placeholder_ids": cite_placeholder_ids,
+        "inline_citation_backtick_ids": cite_backtick_ids,
+        "inline_citation_plain_only_ids": cite_plain_ids,
+        "inline_citation_missing_ids": cite_missing_ids,
+        "sentence_total": sent_total,
+        "sentence_cited": sent_cited,
+        "sentence_citation_rate": pct(sent_cited, sent_total),
+        "cite_audit_total": audit_total,
+        "cite_audit_supported": audit_supported,
+        "cite_audit_support_rate": round(100.0 * audit_supported / audit_total, 1) if audit_total else None,
+        "cite_audit_unsupported_ids": audit_unsupported_ids,
         "avg_latency_s": round(sum(lat) / len(lat), 2) if lat else None,
         "p95_latency_s": round(p95, 2) if p95 is not None else None,
         "avg_first_token_s": round(sum(ft) / len(ft), 2) if ft else None,
@@ -544,6 +813,20 @@ def write_report(results, summary, out_dir: Path, meta: dict):
         f"| 文档级 MRR | {summary['doc_mrr']} |",
         f"| 平均引用文档数 | {summary['avg_source_docs']} |",
         f"| 引用率（有 sources） | {summary['citation_rate']}% |",
+        f"| 行内角标合规率（规范 `[N](#cite-N)`，前端可渲染） | " + (
+            f"{summary['inline_citation_rate']}%（{summary['inline_citation_ok']}/{summary['inline_citation_total']}；"
+            f"N 占位 {len(summary.get('inline_citation_placeholder_ids') or [])}、"
+            f"反引号 {len(summary.get('inline_citation_backtick_ids') or [])}、"
+            f"纯文本 {len(summary.get('inline_citation_plain_only_ids') or [])}、"
+            f"无角标 {len(summary.get('inline_citation_missing_ids') or [])}） |"
+            if summary.get("inline_citation_total") else "- |"),
+        f"| 句子级角标覆盖率（带规范角标的正文字句） | " + (
+            f"{summary.get('sentence_citation_rate')}%（{summary.get('sentence_cited')}/{summary.get('sentence_total')}） |"
+            if summary.get("sentence_total") is not None else "- |"),
+        f"| 逐句引用归因支持率（被引资料是否支撑该句，`--cite-audit`） | " + (
+            f"{summary.get('cite_audit_support_rate')}%（{summary.get('cite_audit_supported')}/{summary.get('cite_audit_total')}；"
+            f"有不支持句的题：{', '.join(summary.get('cite_audit_unsupported_ids') or []) or '无'}） |"
+            if summary.get("cite_audit_total") else "- |"),
         f"| 拒答正确率 | {summary['refusal_accuracy']}%（{summary['refuse_correct']}/{summary['refuse_total']}） |",
         f"| 数字事实可溯源率（启发式，参考答案数字在引用文档原文出现） | " + (
             f"{summary['numeric_support_rate']}%（{summary['numeric_grounded_tokens']}/{summary['numeric_total_tokens']}） |"
@@ -559,8 +842,8 @@ def write_report(results, summary, out_dir: Path, meta: dict):
         "",
         "## 明细",
         "",
-        "| ID | 类型 | 结果 | 检索命中 | 文档排名 | 数字支持 | 裁判 | 引用文档（按相关度） | 耗时(s) | 问题 | 回答摘要 |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "| ID | 类型 | 结果 | 检索命中 | 文档排名 | 数字支持 | 行内角标 | 裁判 | 引用文档（按相关度） | 耗时(s) | 问题 | 回答摘要 |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results:
         ans = (r["answer"] or "").replace("\n", " ").replace("|", "/")[:80]
@@ -572,8 +855,10 @@ def write_report(results, summary, out_dir: Path, meta: dict):
         js = r.get("judge_supported")
         judge_text = "-" if js is None else ("支持" if js else "不支持:" + (r.get("judge_reason") or "").replace("|", "/")[:30])
         ordered = r.get("ordered_source_docs") or r.get("source_docs") or []
+        cite_mode = r.get("inline_citation_mode")
+        cite_cell = "-" if cite_mode is None else cite_mode
         lines.append(
-            f"| {r['id']} | {r['type']} | {'PASS' if r['ok'] else 'FAIL'} | {hit} | {rank_text} | {num_text} | {judge_text} | {', '.join(ordered[:5]) or '-'} | {r['latency_s']} | {q} | {ans} |"
+            f"| {r['id']} | {r['type']} | {'PASS' if r['ok'] else 'FAIL'} | {hit} | {rank_text} | {num_text} | {cite_cell} | {judge_text} | {', '.join(ordered[:5]) or '-'} | {r['latency_s']} | {q} | {ans} |"
         )
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return json_path, md_path
@@ -602,6 +887,8 @@ def main():
     ap.add_argument("--judge-model", default="glm-4-flash", help="裁判模型（默认智谱免费档 glm-4-flash）")
     ap.add_argument("--evidence-pool", choices=["context", "doc", "cited_chunk"], default="context",
                     help="groundedness 证据池口径：context=finish.contextChunks 实际上下文（默认，旧后端回退 doc）；doc=引用文档全部 chunk；cited_chunk=按 excerpt 定位单条 chunk")
+    ap.add_argument("--cite-audit", action="store_true",
+                    help="逐句核查行内引用：带规范角标的每个正文句是否被它所引用的资料支撑（逐题一次 LLM 调用）")
     args = ap.parse_args()
     ingestion_spec = json.dumps({
         "maxChars": args.max_chars,
@@ -637,7 +924,7 @@ def main():
     for idx, item in enumerate(items, 1):
         try:
             res = evaluate_item(api, item, doc_chunks=doc_chunks, judge=args.judge, judge_model=args.judge_model,
-                                evidence_pool=args.evidence_pool)
+                                evidence_pool=args.evidence_pool, cite_audit=args.cite_audit)
         except Exception as exc:  # noqa: BLE001
             res = {
                 "id": item["id"], "type": item.get("type"),
@@ -669,6 +956,7 @@ def main():
         "evidence_pool": args.evidence_pool,
         "judge": args.judge,
         "judge_model": args.judge_model if args.judge else None,
+        "cite_audit": args.cite_audit,
     }
     json_path, md_path = write_report(results, summary, Path(args.report_dir), meta)
 
@@ -678,6 +966,16 @@ def main():
     print(f"retrieval hit rate  : {summary['retrieval_hit_rate']}% ({summary['retrieval_hit']}/{summary['retrieval_total']})")
     print(f"top1 doc accuracy   : {summary['top1_doc_accuracy']}% ({summary['top1_doc_hit']}/{summary['retrieval_total']}), MRR={summary['doc_mrr']}, avg docs={summary['avg_source_docs']}")
     print(f"citation rate       : {summary['citation_rate']}%")
+    if summary.get("inline_citation_total"):
+        print(f"inline citation     : {summary['inline_citation_rate']}% ({summary['inline_citation_ok']}/{summary['inline_citation_total']}), "
+              f"placeholder={len(summary.get('inline_citation_placeholder_ids') or [])}, "
+              f"backtick={len(summary.get('inline_citation_backtick_ids') or [])}, "
+              f"plain={len(summary.get('inline_citation_plain_only_ids') or [])}, "
+              f"missing={len(summary.get('inline_citation_missing_ids') or [])}, "
+              f"sentence={summary.get('sentence_citation_rate')}% ({summary.get('sentence_cited')}/{summary.get('sentence_total')})")
+    if summary.get("cite_audit_total"):
+        print(f"cite attribution    : {summary.get('cite_audit_support_rate')}% ({summary.get('cite_audit_supported')}/{summary.get('cite_audit_total')}), "
+              f"unsupported ids: {summary.get('cite_audit_unsupported_ids')}")
     print(f"refusal accuracy    : {summary['refusal_accuracy']}% ({summary['refuse_correct']}/{summary['refuse_total']})")
     print(f"numeric support     : {summary['numeric_support_rate']}% ({summary['numeric_grounded_tokens']}/{summary['numeric_total_tokens']}), unsupported: {summary['numeric_unsupported_ids']}")
     if summary["judge_total"]:

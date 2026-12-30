@@ -1,0 +1,388 @@
+{
+  "meta": {
+    "eval_set": "D:\\学习有关\\工作\\项目\\ragent-local\\eval\\eval_set.jsonl",
+    "api": "http://127.0.0.1:9090/api/ragent",
+    "kb_name": "eval_kb_v3",
+    "kb_id": "2137466625354391552",
+    "embedding_model": "qwen3-emb-local",
+    "ingestion_spec": "{\"maxChars\": 180, \"overlapChars\": 30, \"rowsPerChunk\": 50}",
+    "tag": "cite-audit-fix",
+    "evidence_pool": "context",
+    "judge": false,
+    "judge_model": null,
+    "cite_audit": true
+  },
+  "summary": {
+    "total": 4,
+    "correct": 4,
+    "accuracy": 100.0,
+    "answer_total": 4,
+    "answer_correct": 4,
+    "answer_accuracy": 100.0,
+    "retrieval_total": 4,
+    "retrieval_hit": 4,
+    "retrieval_hit_rate": 100.0,
+    "top1_doc_hit": 4,
+    "top1_doc_accuracy": 100.0,
+    "doc_mrr": 1.0,
+    "avg_source_docs": 3.2,
+    "citation_rate": 100.0,
+    "refuse_total": 0,
+    "refuse_correct": 0,
+    "refusal_accuracy": 0.0,
+    "numeric_total_tokens": 15,
+    "numeric_grounded_tokens": 15,
+    "numeric_support_rate": 100.0,
+    "numeric_unsupported_ids": [],
+    "evidence_chunk_items": 0,
+    "evidence_context_items": 4,
+    "evidence_doc_fallback_ids": [],
+    "judge_total": 0,
+    "judge_supported": 0,
+    "judge_supported_rate": null,
+    "judge_unsupported_ids": [],
+    "inline_citation_total": 4,
+    "inline_citation_ok": 3,
+    "inline_citation_rate": 75.0,
+    "inline_citation_placeholder_ids": [],
+    "inline_citation_backtick_ids": [],
+    "inline_citation_plain_only_ids": [],
+    "inline_citation_missing_ids": [
+      "f05"
+    ],
+    "sentence_total": 16,
+    "sentence_cited": 5,
+    "sentence_citation_rate": 31.2,
+    "cite_audit_total": 1,
+    "cite_audit_supported": 1,
+    "cite_audit_support_rate": 100.0,
+    "cite_audit_unsupported_ids": [],
+    "avg_latency_s": 6.37,
+    "p95_latency_s": 10.45,
+    "avg_first_token_s": 4.04
+  },
+  "details": [
+    {
+      "id": "p01",
+      "type": "single",
+      "question": "星云计划按年付费可以享受什么优惠？",
+      "answer": "星云计划按年付费时，可以享受以下优惠：\n\n- 赠送 2 个月，即支付 10 个月费用可使用 12 个月。\n\n此外，资料中未提及是否有其他按年付费的优惠措施。[1](#cite-1)",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": true,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 3,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 1,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 3,
+      "sentence_cited": 1,
+      "cite_audit": {
+        "total": 3,
+        "cited": 0,
+        "audited": 0,
+        "judged": 0,
+        "supported": 0,
+        "details": []
+      },
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.27,
+      "first_token_s": 2.69,
+      "turns": null
+    },
+    {
+      "id": "f05",
+      "type": "single",
+      "question": "带打开密码的 PDF 应如何处理？",
+      "answer": "带打开密码的 PDF 在上传到星云计划之前，需要先在本地移除密码。移除密码后，您就可以正常上传该 PDF 文件到星云计划中。请注意，星云计划目前暂不支持分片上传超过 20 MB 的文档。如果遇到其他问题，可以参考星云计划的故障排查手册或联系管理员寻求帮助。",
+      "expected_doc": "星云计划故障排查手册.md",
+      "expected_docs": [
+        "星云计划故障排查手册.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划故障排查手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划产品FAQ.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划数据迁移与导出说明.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "none",
+      "inline_citation": {
+        "canonical": 0,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 4,
+      "sentence_cited": 0,
+      "cite_audit": {
+        "total": 4,
+        "cited": 0,
+        "audited": 0,
+        "judged": 0,
+        "supported": 0,
+        "details": []
+      },
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.08,
+      "first_token_s": 2.31,
+      "turns": null
+    },
+    {
+      "id": "t09",
+      "type": "multi_turn",
+      "question": "星云计划每年开展几次渗透测试？ -> 那漏洞修复时限怎么分级？",
+      "answer": "星云计划的漏洞修复时限分级如下：\n\n- 严重漏洞：24 小时内修复。\n- 高危漏洞：7 天内修复。\n- 中危漏洞：30 天内修复。\n- 低危漏洞：随版本迭代修复。\n\n外部报告的漏洞由安全团队在 2 个工作日内确认。[1](#cite-1)",
+      "expected_doc": "星云计划安全合规白皮书.md",
+      "expected_docs": [
+        "星云计划安全合规白皮书.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划手册.md",
+        "星云计划故障排查手册.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划安全合规白皮书.md",
+        "星云计划故障排查手册.md",
+        "星云计划手册.md",
+        "星云计划API接入指南.md",
+        "星云计划运维手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 4,
+      "numeric_grounded": 4,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 1,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 6,
+      "sentence_cited": 1,
+      "cite_audit": {
+        "total": 6,
+        "cited": 1,
+        "audited": 1,
+        "judged": 1,
+        "supported": 1,
+        "details": [
+          {
+            "sentence": "外部报告的漏洞由安全团队在 2 个工作日内确认。",
+            "cites": [
+              1
+            ],
+            "supported": true,
+            "reason": "资料1明确提到星云计划每年开展两次渗透测试"
+          }
+        ]
+      },
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 6.66,
+      "first_token_s": 4.19,
+      "turns": [
+        {
+          "question": "星云计划每年开展几次渗透测试？",
+          "answer": "星云计划每年开展两次渗透测试，分别在上半年和下半年进行。[1](#cite-1)",
+          "sources": [
+            "星云计划安全合规白皮书.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划运维手册.md",
+            "星云计划运维手册.md",
+            "星云计划手册.md",
+            "星云计划产品FAQ.md",
+            "星云计划企业版部署与容量规划指南.md"
+          ]
+        },
+        {
+          "question": "那漏洞修复时限怎么分级？",
+          "answer": "星云计划的漏洞修复时限分级如下：\n\n- 严重漏洞：24 小时内修复。\n- 高危漏洞：7 天内修复。\n- 中危漏洞：30 天内修复。\n- 低危漏洞：随版本迭代修复。\n\n外部报告的漏洞由安全团队在 2 个工作日内确认。[1](#cite-1)",
+          "sources": [
+            "星云计划安全合规白皮书.md",
+            "星云计划故障排查手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划API接入指南.md",
+            "星云计划运维手册.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L01",
+      "type": "single",
+      "question": "星云计划企业版最小生产集群需要多少个节点，控制节点和工作节点的配置要求分别是什么？",
+      "answer": "1. 星云计划企业版最小生产集群需要 5 个节点，包括 3 个控制节点与 2 个工作节点。[1](#cite-1)\n2. 星云计划企业版最小生产集群控制节点的配置要求为 8 核 CPU、16 GB 内存、200 GB SSD 系统盘。[1](#cite-1)\n3. 星云计划企业版最小生产集群工作节点的配置要求为 16 核 CPU、64 GB 内存、200 GB SSD 系统盘以及 1 TB NVMe 数据盘。[1](#cite-1)",
+      "expected_doc": "星云计划企业版部署与容量规划指南.md",
+      "expected_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "source_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 10,
+      "numeric_grounded": 10,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 3,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 3,
+      "sentence_cited": 3,
+      "cite_audit": {
+        "total": 3,
+        "cited": 3,
+        "audited": 3,
+        "judged": 0,
+        "supported": 0,
+        "details": [
+          {
+            "sentence": "星云计划企业版最小生产集群需要 5 个节点，包括 3 个控制节点与 2 个工作节点。",
+            "cites": [
+              1
+            ],
+            "supported": null,
+            "reason": ""
+          },
+          {
+            "sentence": "星云计划企业版最小生产集群控制节点的配置要求为 8 核 CPU、16 GB 内存、200 GB SSD 系统盘。",
+            "cites": [
+              1
+            ],
+            "supported": null,
+            "reason": ""
+          },
+          {
+            "sentence": "星云计划企业版最小生产集群工作节点的配置要求为 16 核 CPU、64 GB 内存、200 GB SSD 系统盘以及 1 TB NVMe 数据盘。",
+            "cites": [
+              1
+            ],
+            "supported": null,
+            "reason": ""
+          }
+        ]
+      },
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 10.45,
+      "first_token_s": 6.98,
+      "turns": null
+    }
+  ]
+}
