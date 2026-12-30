@@ -53,6 +53,8 @@ ai:
         candidates: [ glm-4-flash, glm-4-flash-250414, glm-flash ]
         timeout-ms: 30000
       standard:
+        # 实测（2026-12-30）：首选 glm-4-flash 平均 4.7s/首字 3.1s；若更看重正确率可把 glm-flash 提到首位——
+        # 硬子集 L08/cal02 都能答对（平均 17.8s、首字 14.7s，免费档偶发 1305 由后续候选自动回退）
         candidates: [ glm-4-flash, glm-4-flash-250414, glm-flash ]
         timeout-ms: 120000
       deep:

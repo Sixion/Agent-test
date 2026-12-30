@@ -100,6 +100,11 @@
     - 新增 `ragent-local/eval/compare_reports.py`：对比基线/候选报告，输出 15 项指标表与逐题「新增回归 / 已忽略 / 修复 / Top1 退化」；非忽略项 PASS→FAIL 或可比正确率下降 > 阈值时退出码 1（`--ignore` 题从可比正确率分子分母一起剔除）；实测 v5→v6 退出 0、v2→v6 无 ignore 退出 1（`cal02`）、`--ignore L08,cal02` 退出 0
     - `test_metrics.py` 扩到 22 条：评测集完整性（150 题 / 题型分布 / id 唯一 / 必填字段 / expected_doc 都在语料）+ 门禁纯函数
     - 新增 `.github/workflows/ci.yml`：`eval-metrics`（离线单测 + 门禁冒烟）与 `frontend-citation`（`npm ci`、角标回退单测、`tsc --noEmit`、`npm run build`），不依赖后端与 API Key
+21. **发版冒烟门禁 + 智谱兜底候选修复 + 强模型对比**
+    - `run_eval.py` 新增 `--smoke`（10 道稳定题，65~83 s，任一失败退出码 1）与 `--fail-on-error`；重启/改配置/演示前一键自检
+    - 修复 `ZhipuChatClient` 无条件下发 `thinking:{type:disabled}` 的 bug：智谱 glm-4.5-flash 免费档会返回 HTTP 429/1305，导致标准档兜底候选永远失败；改为仅显式开启思考时下发 `thinking:{type:enabled}`，新增 `ZhipuChatClientTest` 4 条单测
+    - 强模型对比：临时将标准档首选设为 glm-4.5-flash，`L08`（780 GB）与 `cal02`（600 会话→48 核/192 GB）均 PASS，其他 4 题也 PASS；硬子集平均 17.82 s / 首字 14.74 s（默认 glm-4-flash 为 4.74 / 3.13 s），证实剩余失败是小模型上限而非检索/提示词问题；默认仍快模型，配置注释记录切换方式
+    - 发现并记录：本地检索服务 :11434 意外退出时后端会把 embedding 失败降级为「未检索到相关文档」的正常拒答，`--smoke` 可作为服务可用性自检
 
 ## 评测结果
 

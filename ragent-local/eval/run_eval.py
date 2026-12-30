@@ -34,6 +34,10 @@ DEFAULT_CORPUS = BASE_DIR / "corpus"
 DEFAULT_EVAL_SET = BASE_DIR / "eval_set.jsonl"
 DEFAULT_REPORT_DIR = BASE_DIR / "reports"
 
+# 发版冒烟题：10 题覆盖单跳 / 多跳计算 / 多轮 / 拒答 / hard negative / 难召回 / 公告冲突 / 长文档 / 闸门阈值 / 上下文证据池，
+# 取自最近 5 轮全量评测中始终 PASS 的稳定题（不含小模型抖动题 L08 / cal02）；--smoke 等价于 --ids <这 10 题> --fail-on-error
+SMOKE_IDS = ["s01", "m01", "t01", "r01", "hn09", "o05", "X01", "L01", "f07", "p01"]
+
 REFUSE_MARKERS = [
     "未提及", "没有提及", "未提到", "没有提到", "未说明", "没有说明", "未涉及", "不涉及",
     "无法回答", "无法确定", "无法判断", "无法提供", "无法确认", "无法根据", "无法从", "无法给出",
@@ -902,6 +906,9 @@ def main():
     ap.add_argument("--skip-ingest", action="store_true", help="跳过上传/分块，直接用已有知识库提问")
     ap.add_argument("--limit", type=int, default=0, help="只跑前 N 条（调试用）")
     ap.add_argument("--ids", default="", help="只跑指定 id，逗号分隔，如 s01,t01,r01")
+    ap.add_argument("--smoke", action="store_true",
+                    help="发版冒烟：等价于 --ids " + ",".join(SMOKE_IDS) + " 且启用 --fail-on-error")
+    ap.add_argument("--fail-on-error", action="store_true", help="有任何一题未通过时退出码 1（用于发版/门禁）")
     ap.add_argument("--judge", action="store_true", help="用 LLM 裁判判断答案是否被引用文档支撑（groundedness）")
     ap.add_argument("--judge-model", default="glm-4-flash", help="裁判模型（默认智谱免费档 glm-4-flash）")
     ap.add_argument("--evidence-pool", choices=["context", "doc", "cited_chunk"], default="context",
@@ -916,6 +923,9 @@ def main():
     }, ensure_ascii=False)
 
     items = [json.loads(line) for line in Path(args.eval_set).read_text(encoding="utf-8").splitlines() if line.strip()]
+    if args.smoke:
+        args.ids = ",".join(SMOKE_IDS)
+        args.fail_on_error = True
     if args.ids:
         wanted = {x.strip() for x in args.ids.split(",") if x.strip()}
         items = [it for it in items if it["id"] in wanted]
@@ -1005,6 +1015,12 @@ def main():
     print(f"avg latency         : {summary['avg_latency_s']} s, P95: {summary['p95_latency_s']} s, avg first token: {summary['avg_first_token_s']} s")
     print(f"report json         : {json_path}")
     print(f"report md           : {md_path}")
+    failed_ids = [r["id"] for r in results if not r.get("ok")]
+    if args.fail_on_error:
+        if failed_ids:
+            print(f"GATE: FAIL（{len(failed_ids)} 题未通过：{', '.join(failed_ids)}）")
+            return 1
+        print(f"GATE: PASS（{len(results)}/{len(results)} 题通过）")
     return 0
 
 

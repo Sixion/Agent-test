@@ -39,10 +39,20 @@ public class ZhipuChatClient extends AbstractOpenAIStyleChatClient {
         return ModelProvider.ZHIPU.getId();
     }
 
+    /**
+     * 只在显式开启思考时下发 thinking 对象
+     * <p>
+     * 之前无条件下发 {@code thinking:{type:disabled}} 时，智谱 glm-4.5-flash（快速档兜底候选 glm-flash）
+     * 在免费档会直接返回 HTTP 429 / code 1305「访问量过大」，导致兜底候选必然失败、模型路由跳过它；
+     * 实测 glm-4-flash 不传该参数默认也不输出推理内容、响应与传 disabled 一致，因此关闭思考时直接走平台默认
+     */
     @Override
     protected void customizeRequestBody(JsonObject body, ChatRequest request) {
+        if (!Boolean.TRUE.equals(request.getThinking())) {
+            return;
+        }
         JsonObject thinking = new JsonObject();
-        thinking.addProperty("type", Boolean.TRUE.equals(request.getThinking()) ? "enabled" : "disabled");
+        thinking.addProperty("type", "enabled");
         body.add("thinking", thinking);
     }
 

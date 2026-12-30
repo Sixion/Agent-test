@@ -210,7 +210,36 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 全量：115/115、Top1 105/105、MRR 1.0、拒答 10/10
 - 代价：平均耗时 +0.66 s、P95 +1.79 s、首字 +0.67 s（召回/精排候选 20→40，另 `p02`/`k05`/`o05` 多一次 FAST 档拆分调用）
 
-### 评测回归门禁、离线单测与 GitHub Actions 检查（2026-12-30 14:35，当前）
+### 发版冒烟门禁、智谱兜底候选修复与强模型对比（2026-12-30 14:55，当前）
+
+**1) 发版冒烟：`run_eval.py --smoke` 与 `--fail-on-error`**
+
+- `--smoke` 固定跑 10 道稳定题（`s01` 单跳、`m01` 计算、`t01` 多轮、`r01` 拒答、`hn09` hard negative、`o05` 难召回、`X01` 公告冲突、`L01` 长文档、`f07` 闸门阈值、`p01` 上下文证据池），取自最近 5 轮全量评测始终 PASS 的题（不含小模型抖动题 `L08`/`cal02`）；任一题不通过退出码 1（等价于 `--ids ... --fail-on-error`）
+- 实测：默认配置 10/10 PASS、65~83 s、`GATE: PASS`；适合重启服务后、改配置后、演示前的一键自检
+- 运维注意：探测时本地检索服务（:11434）曾意外退出，后端把 embedding 失败降级成了「未检索到与问题相关的文档内容」的正常拒答（`No Embedding model candidates available`），全量评测会直接掉分；服务重启后 `--smoke` 即恢复正常，发版/评测前先看 `/health` 或跑 `--smoke`
+
+**2) 修掉智谱兜底候选必然失败的问题（`ZhipuChatClient.java`）**
+
+- 现象：把标准档首选临时换成 `glm-flash` 时，日志立刻 `Chat 失败模型: modelId=glm-flash ... 流式请求失败`，0.2 s 后就回退到 `glm-4-flash`
+- 根因：`ZhipuChatClient` 对关闭思考的请求无条件下发 `thinking:{type:disabled}`，而智谱 `glm-4.5-flash` 免费档对该参数直接返回 **HTTP 429 / code 1305「访问量过大」**；直连探测证实：带 `disabled` 返回 429，不带该字段返回 200 正常流式；`glm-4-flash` 不传该参数默认也不输出推理内容、响应与传 disabled 一致
+- 修复：只在显式开启思考（`thinking=true`）时下发 `thinking:{type:enabled}`，关闭/未指定走平台默认；新增 `infra-ai/.../chat/ZhipuChatClientTest.java` 4 条单测（开启下发 enabled、关闭/空省略、流式一致、公共字段不变），`./mvnw -o -pl infra-ai -am test -Dtest=ZhipuChatClientTest` 通过
+- 效果：`glm-flash` 兜底候选现在真的能工作（修复后 7 次请求中 5 次由它直接完成，2 次遇 1305 自动回退 glm-4-flash 仍成功）；默认顺序保持 `[glm-4-flash, glm-4-flash-250414, glm-flash]` 不变（快），配置里补注释说明可切换
+
+**3) 强模型对比实验：`glm-4.5-flash` vs `glm-4-flash`（回答「剩下两题是不是模型问题」）**
+
+临时把标准档首选设为 `glm-flash`，其余配置不变，复测硬子集（`s01`/`m01`/`L06`/`X01`/`L08`/`cal02`）：
+
+| 题目 | glm-4-flash（默认） | glm-4.5-flash（临时） |
+|---|---|---|
+| `L08` 容量估算示例 | FAIL（上下文有 780 GB 仍答 600 GB） | **PASS**（600×1.3=780 GB，含完整推导，21.2 s） |
+| `cal02` 峰值 1.5 倍规划 | 偶发 FAIL（跳过 ×1.5 直接算 400 会话） | **PASS**（400×1.5=600 会话 → 48 核 / 192 GB，20.5 s） |
+| `m01`/`L06`/`X01`/`s01` | 均 PASS | 均 PASS（20~28 s） |
+| 平均 / P95 / 首字 | 4.74 / 7.70 / 3.13 s（全量 v6） | 17.82 / 28.41 / 14.74 s（6 题硬子集） |
+
+- 结论：`L08`/`cal02` 不是检索或提示词问题，换 `glm-4.5-flash` 两题都能答对，代价是延迟约 3.5 倍（且免费档偶发 1305，需要后续候选自动回退兜住）
+- 默认仍用 `glm-4-flash`（演示/评测体验优先）；如更看重正确率，把 `config/application.yaml` 标准档 `candidates` 的 `glm-flash` 提到首位即可，已写进配置注释
+
+### 评测回归门禁、离线单测与 GitHub Actions 检查（2026-12-30 14:35，历史）
 
 前一轮把引用合规、前端兜底与文档名度量做完后，这轮补齐工程闭环：每次改评测集、提示词或后端后，能自动判断有没有回退。
 
@@ -687,7 +716,8 @@ WARN FairDistributedRateLimiter : [rag:global:chat] onTimeout(fallback) 提交�
 |---|---|
 | `ragent\rag\...\rag\core\rewrite\MultiQuestionRewriteService.java` | **修改上游跟踪文件**（用户确认）：单轮跳过 LLM 改写（顿号/逗号并列子问例外，走 `hasParallelSubQuestions` 判定后交给 LLM 拆）、解析/校验失败重试 1 次、拆分一致性校验、多轮兜底并入上一轮提问 |
 | `ragent\rag\src\test\...\rewrite\MultiQuestionRewriteWindowTest.java` | 测试契约同步：原「首轮无历史仍调 LLM 只发 prompt+question」改为「首轮无历史跳过改写、不调模型」；新增「单轮并列子问走 LLM 拆分」「LLM 失败回退规则拆分」两条用例 |
-| `ragent\infra-ai\...\infra\chat\ZhipuChatClient.java` | 智谱对话客户端（处理 `thinking:{type:disabled}` 参数） |
+| `ragent\infra-ai\...\infra\chat\ZhipuChatClient.java` | 智谱对话客户端：仅显式开启思考时下发 `thinking:{type:enabled}`（原无条件下发 disabled 会让 glm-4.5-flash 免费档返回 429/1305，兜底候选必然失败） |
+| `ragent\infra-ai\src\test\...\chat\ZhipuChatClientTest.java` | 新增未跟踪测试：智谱请求体 thinking 字段线格式 4 条断言 |
 | `ragent\infra-ai\...\infra\rerank\LocalRerankClient.java` | 本地重排客户端（provider=ollama，`POST /v1/rerank`） |
 | `ragent\framework\...\framework\convention\ContextChunk.java` | 新增未跟踪类：实际进入模型上下文的片段（docName/chunkId/text），随 finish 事件回传 |
 | `ragent\rag\...\rag\service\ratelimit\FairDistributedRateLimiter.java` | **修改上游跟踪文件**（用户确认）：回调线程池拒绝时不再丢弃回调，降级为调用线程同步执行——低并发限流配置下超额请求由「只收到 meta 后挂起」变为 1.4~1.9 s 内收到 `reject`+`finish(REJECTED)`+`done` |

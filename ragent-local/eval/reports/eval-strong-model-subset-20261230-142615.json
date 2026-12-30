@@ -1,0 +1,380 @@
+{
+  "meta": {
+    "eval_set": "D:\\学习有关\\工作\\项目\\ragent-local\\eval\\eval_set.jsonl",
+    "api": "http://127.0.0.1:9090/api/ragent",
+    "kb_name": "eval_kb_v3",
+    "kb_id": "2137466625354391552",
+    "embedding_model": "qwen3-emb-local",
+    "ingestion_spec": "{\"maxChars\": 180, \"overlapChars\": 30, \"rowsPerChunk\": 50}",
+    "tag": "strong-model-subset",
+    "evidence_pool": "context",
+    "judge": false,
+    "judge_model": null,
+    "cite_audit": false
+  },
+  "summary": {
+    "total": 5,
+    "correct": 5,
+    "accuracy": 100.0,
+    "answer_total": 5,
+    "answer_correct": 5,
+    "answer_accuracy": 100.0,
+    "retrieval_total": 5,
+    "retrieval_hit": 5,
+    "retrieval_hit_rate": 100.0,
+    "top1_doc_hit": 4,
+    "top1_doc_accuracy": 80.0,
+    "doc_mrr": 0.9,
+    "avg_source_docs": 3.8,
+    "citation_rate": 100.0,
+    "refuse_total": 0,
+    "refuse_correct": 0,
+    "refusal_accuracy": 0.0,
+    "numeric_total_tokens": 45,
+    "numeric_grounded_tokens": 36,
+    "numeric_support_rate": 80.0,
+    "numeric_unsupported_ids": [
+      "m01",
+      "L08",
+      "cal02"
+    ],
+    "evidence_chunk_items": 0,
+    "evidence_context_items": 5,
+    "evidence_doc_fallback_ids": [],
+    "judge_total": 0,
+    "judge_supported": 0,
+    "judge_supported_rate": null,
+    "judge_unsupported_ids": [],
+    "inline_citation_total": 5,
+    "inline_citation_ok": 5,
+    "inline_citation_rate": 100.0,
+    "inline_citation_placeholder_ids": [],
+    "inline_citation_backtick_ids": [],
+    "inline_citation_plain_only_ids": [],
+    "inline_citation_missing_ids": [],
+    "sentence_total": 17,
+    "sentence_cited": 7,
+    "sentence_citation_rate": 41.2,
+    "docname_clean": 4,
+    "docname_clean_rate": 80.0,
+    "docname_leak_ids": [
+      "X01"
+    ],
+    "cite_audit_total": 0,
+    "cite_audit_supported": 0,
+    "cite_audit_support_rate": null,
+    "cite_audit_unsupported_ids": [],
+    "avg_latency_s": 17.82,
+    "p95_latency_s": 28.41,
+    "avg_first_token_s": 14.74
+  },
+  "details": [
+    {
+      "id": "m01",
+      "type": "multi",
+      "question": "星云计划正式版的标准版和企业版，每月价格相差多少元？",
+      "answer": "星云计划正式版的标准版和企业版每月价格相差 7000 元。\n\n标准版每月价格为 1999 元[1](#cite-1)[2](#cite-2)[4](#cite-4)，企业版每月价格为 8999 元[1](#cite-1)[2](#cite-2)[4](#cite-4)，两者相差 8999 - 1999 = 7000 元。",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 6,
+      "numeric_grounded": 4,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 6,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 2,
+      "sentence_cited": 1,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 28.41,
+      "first_token_s": 25.79,
+      "turns": null
+    },
+    {
+      "id": "L06",
+      "type": "single",
+      "question": "星云计划企业版单集群最大支持多少个节点和多少个账号？",
+      "answer": "星云计划企业版单集群最大支持30个节点和5000个账号。[1](#cite-1)",
+      "expected_doc": "星云计划企业版部署与容量规划指南.md",
+      "expected_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划产品FAQ.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 1,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 1,
+      "sentence_cited": 1,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 14.76,
+      "first_token_s": 14.05,
+      "turns": null
+    },
+    {
+      "id": "X01",
+      "type": "single",
+      "question": "星云计划单个知识库最多支持多少个文档？",
+      "answer": "星云计划单个知识库最多支持 20000 个文档。这一信息来源于星云计划产品更新公告（2026年12月）[3](#cite-3)。",
+      "expected_doc": "星云计划产品更新公告（2026年12月）.md",
+      "expected_docs": [
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划版本发布记录.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划移动端使用指南.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 2,
+      "top1_hit": false,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 3,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 1,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 2,
+      "sentence_cited": 1,
+      "docname_leaks": [
+        "星云计划产品更新公告（2026年12月）.md"
+      ],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.2,
+      "first_token_s": 3.53,
+      "turns": null
+    },
+    {
+      "id": "L08",
+      "type": "multi",
+      "question": "按 200 GB 原始文档规模的示例估算，对象存储需要预留多少容量？该规模在最小集群基础上需要增加几个工作节点？",
+      "answer": "1. 按 200 GB 原始文档规模的示例估算，对象存储需要预留约 780 GB 容量。具体计算过程为：首先按原始文档总大小的 3 倍预留，即 200 GB × 3 = 600 GB；然后在此基础上再预留 30% 的冗余容量，即 600 GB × 1.3 = 780 GB。[1](#cite-1)\n\n2. 该规模在最小集群基础上需要增加 1 个工作节点。最小集群为 5 个节点（3 个控制节点与 2 个工作节点），对于 200 GB 原始文档规模的示例，在最小集群基础上增加 1 个工作节点即可满足需求，控制节点无需扩容。[1](#cite-1)",
+      "expected_doc": "星云计划企业版部署与容量规划指南.md",
+      "expected_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 16,
+      "numeric_grounded": 15,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 2,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 5,
+      "sentence_cited": 2,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 21.23,
+      "first_token_s": 16.16,
+      "turns": null
+    },
+    {
+      "id": "cal02",
+      "type": "multi",
+      "question": "某客户业务有明显早晚高峰，峰值并发为 400 个会话，按容量规划指南的建议，需要预留多少核 CPU 与多少 GB 内存？",
+      "answer": "根据容量规划指南，对于有明显早晚高峰的业务，需要按峰值并发的 1.5 倍进行规划[1](#cite-1)。\n\n客户峰值并发为 400 个会话，因此需要规划的并发会话数为：\n400 × 1.5 = 600 个会话\n\n根据容量规划要求，每 100 个并发会话需要预留 8 核 CPU 与 32 GB 内存[1](#cite-1)，因此：\n\n- CPU 需求：(600 ÷ 100) × 8 = 48 核\n- 内存需求：(600 ÷ 100) × 32 = 192 GB\n\n所以，该客户需要预留 48 核 CPU 与 192 GB 内存。",
+      "expected_doc": "星云计划企业版部署与容量规划指南.md",
+      "expected_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "source_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 18,
+      "numeric_grounded": 12,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 2,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 7,
+      "sentence_cited": 2,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 20.52,
+      "first_token_s": 14.19,
+      "turns": null
+    }
+  ]
+}

@@ -1,0 +1,673 @@
+{
+  "meta": {
+    "eval_set": "D:\\学习有关\\工作\\项目\\ragent-local\\eval\\eval_set.jsonl",
+    "api": "http://127.0.0.1:9090/api/ragent",
+    "kb_name": "eval_kb_v3",
+    "kb_id": "2137466625354391552",
+    "embedding_model": "qwen3-emb-local",
+    "ingestion_spec": "{\"maxChars\": 180, \"overlapChars\": 30, \"rowsPerChunk\": 50}",
+    "tag": "smoke",
+    "evidence_pool": "context",
+    "judge": false,
+    "judge_model": null,
+    "cite_audit": false
+  },
+  "summary": {
+    "total": 10,
+    "correct": 10,
+    "accuracy": 100.0,
+    "answer_total": 8,
+    "answer_correct": 8,
+    "answer_accuracy": 100.0,
+    "retrieval_total": 8,
+    "retrieval_hit": 8,
+    "retrieval_hit_rate": 100.0,
+    "top1_doc_hit": 7,
+    "top1_doc_accuracy": 87.5,
+    "doc_mrr": 0.9375,
+    "avg_source_docs": 4.1,
+    "citation_rate": 100.0,
+    "refuse_total": 2,
+    "refuse_correct": 2,
+    "refusal_accuracy": 100.0,
+    "numeric_total_tokens": 21,
+    "numeric_grounded_tokens": 19,
+    "numeric_support_rate": 90.5,
+    "numeric_unsupported_ids": [
+      "m01"
+    ],
+    "evidence_chunk_items": 0,
+    "evidence_context_items": 8,
+    "evidence_doc_fallback_ids": [],
+    "judge_total": 0,
+    "judge_supported": 0,
+    "judge_supported_rate": null,
+    "judge_unsupported_ids": [],
+    "inline_citation_total": 8,
+    "inline_citation_ok": 6,
+    "inline_citation_rate": 75.0,
+    "inline_citation_placeholder_ids": [],
+    "inline_citation_backtick_ids": [],
+    "inline_citation_plain_only_ids": [],
+    "inline_citation_missing_ids": [
+      "t01",
+      "o05"
+    ],
+    "sentence_total": 22,
+    "sentence_cited": 8,
+    "sentence_citation_rate": 36.4,
+    "docname_clean": 7,
+    "docname_clean_rate": 87.5,
+    "docname_leak_ids": [
+      "X01"
+    ],
+    "cite_audit_total": 0,
+    "cite_audit_supported": 0,
+    "cite_audit_support_rate": null,
+    "cite_audit_unsupported_ids": [],
+    "avg_latency_s": 5.28,
+    "p95_latency_s": 10.67,
+    "avg_first_token_s": 3.78
+  },
+  "details": [
+    {
+      "id": "s01",
+      "type": "single",
+      "question": "星云计划的标准版每月报价是多少？",
+      "answer": "星云计划的标准版每月报价是 1999 元。[1](#cite-1)[2](#cite-2)[3](#cite-3)[4](#cite-4)",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 4,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 1,
+      "sentence_cited": 1,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.71,
+      "first_token_s": 3.67,
+      "turns": null
+    },
+    {
+      "id": "m01",
+      "type": "multi",
+      "question": "星云计划正式版的标准版和企业版，每月价格相差多少元？",
+      "answer": "星云计划正式版的标准版和企业版，每月价格相差 7000 元。\n\n标准版每月报价为 1999 元，企业版每月报价为 8999 元。\n\n相差金额计算如下：\n8999 元 - 1999 元 = 7000 元\n\n[1](#cite-1)[2](#cite-2)[3](#cite-3)",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 6,
+      "numeric_grounded": 4,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 3,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 4,
+      "sentence_cited": 1,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.7,
+      "first_token_s": 3.28,
+      "turns": null
+    },
+    {
+      "id": "r01",
+      "type": "refuse",
+      "question": "星云计划支持微信支付吗？",
+      "answer": "当前资料中没有提及星云计划是否支持微信支付，无法确认是否支持。建议您查阅相关官方文档或咨询客服获取最新信息。",
+      "expected_doc": null,
+      "expected_docs": null,
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划移动端使用指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "retrieval_hit": null,
+      "expected_rank": null,
+      "top1_hit": null,
+      "refused": true,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "evidence_modes": [],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": null,
+      "inline_citation": null,
+      "sentence_total": null,
+      "sentence_cited": null,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 3.63,
+      "first_token_s": 2.7,
+      "turns": null
+    },
+    {
+      "id": "t01",
+      "type": "multi_turn",
+      "question": "星云计划的标准版每月报价是多少？ -> 那企业版呢？",
+      "answer": "星云计划的企业版每月报价是 8999 元。",
+      "expected_doc": "星云计划手册.md",
+      "expected_docs": [
+        "星云计划手册.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "none",
+      "inline_citation": {
+        "canonical": 0,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 1,
+      "sentence_cited": 0,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.7,
+      "first_token_s": 3.56,
+      "turns": [
+        {
+          "question": "星云计划的标准版每月报价是多少？",
+          "answer": "星云计划的标准版每月报价是 1999 元。[1](#cite-1)[2](#cite-2)[3](#cite-3)[4](#cite-4)",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        },
+        {
+          "question": "那企业版呢？",
+          "answer": "星云计划的企业版每月报价是 8999 元。",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p01",
+      "type": "single",
+      "question": "星云计划按年付费可以享受什么优惠？",
+      "answer": "星云计划按年付费时，可以享受以下优惠：\n\n- 赠送 2 个月，即支付 10 个月费用可使用 12 个月。\n\n此外，资料中未提及是否有其他按年付费的优惠措施。[1](#cite-1)",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": true,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 3,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 1,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 3,
+      "sentence_cited": 1,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 3.98,
+      "first_token_s": 2.7,
+      "turns": null
+    },
+    {
+      "id": "f07",
+      "type": "single",
+      "question": "忘记密码后应该怎么处理？",
+      "answer": "忘记密码后，应该由管理员进行密码重置。具体操作如下：\n\n1. 在移动端点击“忘记密码”。\n2. 系统会提示由管理员进行密码重置。\n3. 管理员接收到请求后，可以在后台进行密码重置操作。\n\n根据资料[1](#cite-1)和[6](#cite-6)的说明，这是星云计划中处理忘记密码的标准流程。",
+      "expected_doc": "星云计划故障排查手册.md",
+      "expected_docs": [
+        "星云计划故障排查手册.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划移动端使用指南.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划移动端使用指南.md",
+        "星云计划故障排查手册.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划产品FAQ.md",
+        "星云计划运维手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 2,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 6,
+      "sentence_cited": 1,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.73,
+      "first_token_s": 2.47,
+      "turns": null
+    },
+    {
+      "id": "o05",
+      "type": "multi",
+      "question": "星云计划通过什么系统采集指标、通过什么系统展示面板？",
+      "answer": "1. 星云计划通过 Prometheus 系统采集指标。\n2. 星云计划通过 Grafana 系统展示面板。",
+      "expected_doc": "星云计划运维手册.md",
+      "expected_docs": [
+        "星云计划运维手册.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划运维手册.md",
+        "星云计划产品FAQ.md",
+        "星云计划移动端使用指南.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划版本发布记录.md",
+        "星云计划API接入指南.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "none",
+      "inline_citation": {
+        "canonical": 0,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 2,
+      "sentence_cited": 0,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.96,
+      "first_token_s": 5.03,
+      "turns": null
+    },
+    {
+      "id": "L01",
+      "type": "single",
+      "question": "星云计划企业版最小生产集群需要多少个节点，控制节点和工作节点的配置要求分别是什么？",
+      "answer": "1. 星云计划企业版最小生产集群需要 5 个节点，包括 3 个控制节点与 2 个工作节点。[1](#cite-1)\n2. 星云计划企业版最小生产集群控制节点的配置要求为 8 核 CPU、16 GB 内存、200 GB SSD 系统盘。[1](#cite-1)\n3. 星云计划企业版最小生产集群工作节点的配置要求为 16 核 CPU、64 GB 内存、200 GB SSD 系统盘以及 1 TB NVMe 数据盘。[1](#cite-1)",
+      "expected_doc": "星云计划企业版部署与容量规划指南.md",
+      "expected_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "source_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 10,
+      "numeric_grounded": 10,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 3,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 3,
+      "sentence_cited": 3,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 10.67,
+      "first_token_s": 7.5,
+      "turns": null
+    },
+    {
+      "id": "X01",
+      "type": "single",
+      "question": "星云计划单个知识库最多支持多少个文档？",
+      "answer": "星云计划单个知识库最多支持 20000 个文档。这一信息来源于星云计划产品更新公告（2026年12月）[3](#cite-3)。",
+      "expected_doc": "星云计划产品更新公告（2026年12月）.md",
+      "expected_docs": [
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划版本发布记录.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划移动端使用指南.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 2,
+      "top1_hit": false,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 3,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": "canonical",
+      "inline_citation": {
+        "canonical": 1,
+        "mismatch": 0,
+        "placeholder": 0,
+        "plain": 0,
+        "backtick": 0
+      },
+      "sentence_total": 2,
+      "sentence_cited": 1,
+      "docname_leaks": [
+        "星云计划产品更新公告（2026年12月）.md"
+      ],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.63,
+      "first_token_s": 3.96,
+      "turns": null
+    },
+    {
+      "id": "hn09",
+      "type": "refuse",
+      "question": "星云计划文档分块是否支持自定义分块规则？",
+      "answer": "资料中未提及星云计划文档分块是否支持自定义分块规则。",
+      "expected_doc": null,
+      "expected_docs": null,
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划版本发布记录.md",
+        "星云计划产品FAQ.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划故障排查手册.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": null,
+      "expected_rank": null,
+      "top1_hit": null,
+      "refused": true,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "evidence_modes": [],
+      "judge_supported": null,
+      "judge_reason": null,
+      "inline_citation_mode": null,
+      "inline_citation": null,
+      "sentence_total": null,
+      "sentence_cited": null,
+      "docname_leaks": [],
+      "cite_audit": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.13,
+      "first_token_s": 2.89,
+      "turns": null
+    }
+  ]
+}
