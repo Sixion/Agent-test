@@ -1,0 +1,43 @@
+name: offline-checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  eval-metrics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install requests
+        run: pip install requests
+      - name: 评测脚本确定性指标与评测集完整性单测
+        working-directory: ragent-local/eval
+        run: python -m unittest test_metrics -v
+      - name: 回归门禁脚本冒烟（v5 → v6 报告）
+        working-directory: ragent-local/eval
+        run: python compare_reports.py final150-v5-cite-audit final150-v6
+
+  frontend-citation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ragent/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: ragent/frontend/package-lock.json
+      - run: npm ci
+      - name: 前端角标回退单测
+        run: node tests/citation-fallback.check.mjs
+      - name: TypeScript 类型检查
+        run: npx tsc -p tsconfig.app.json --noEmit
+      - name: 生产构建
+        run: npm run build

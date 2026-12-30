@@ -96,6 +96,10 @@
     - 负结果 1：文档时效加权（`update_time` → 精排分 0~0.03 线性加分，改 6 个 Java 文件 + 3 条单测）让 X04 Top1 修对，却把 X01 Top1 换成写旧值 5000 的部署指南、答案从 20000 变 5000，整体回退——入库时间不是内容生效时间
     - 负结果 2：提示词禁用文档名（自查 + 示例五）无效且子集 `L06`/`cal02` 抖动，已回退
     - 新增离线单测 `ragent-local/eval/test_metrics.py`（14 条）；全量 v6 无裁判：148/150（98.7%，`L08` + `cal02`）、检索 100%、Top1 98.5%、拒答 19/19、数字可溯源 95.1%、角标规范率 76.3%、平均 4.74 s / P95 7.70 s / 首字 3.13 s
+20. **评测回归门禁 + 离线单测 22 条 + GitHub Actions 离线检查**
+    - 新增 `ragent-local/eval/compare_reports.py`：对比基线/候选报告，输出 15 项指标表与逐题「新增回归 / 已忽略 / 修复 / Top1 退化」；非忽略项 PASS→FAIL 或可比正确率下降 > 阈值时退出码 1（`--ignore` 题从可比正确率分子分母一起剔除）；实测 v5→v6 退出 0、v2→v6 无 ignore 退出 1（`cal02`）、`--ignore L08,cal02` 退出 0
+    - `test_metrics.py` 扩到 22 条：评测集完整性（150 题 / 题型分布 / id 唯一 / 必填字段 / expected_doc 都在语料）+ 门禁纯函数
+    - 新增 `.github/workflows/ci.yml`：`eval-metrics`（离线单测 + 门禁冒烟）与 `frontend-citation`（`npm ci`、角标回退单测、`tsc --noEmit`、`npm run build`），不依赖后端与 API Key
 
 ## 评测结果
 

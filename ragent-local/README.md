@@ -210,7 +210,32 @@ embed-server\.venv\Scripts\python.exe scripts\apply_prompt_patch.py
 - 全量：115/115、Top1 105/105、MRR 1.0、拒答 10/10
 - 代价：平均耗时 +0.66 s、P95 +1.79 s、首字 +0.67 s（召回/精排候选 20→40，另 `p02`/`k05`/`o05` 多一次 FAST 档拆分调用）
 
-### 前端角标兜底、文档名泄露度量与两条被否定的改进（2026-12-30 14:10，当前）
+### 评测回归门禁、离线单测与 GitHub Actions 检查（2026-12-30 14:35，当前）
+
+前一轮把引用合规、前端兜底与文档名度量做完后，这轮补齐工程闭环：每次改评测集、提示词或后端后，能自动判断有没有回退。
+
+**1) `eval/compare_reports.py`：报告级回归门禁**
+
+- 用法：`python eval/compare_reports.py <baseline> <candidate> [--ignore L08,cal02] [--max-accuracy-drop 0]`；参数可传报告路径或 `reports/` 下唯一片段（自动取最新）
+- 输出指标对比表（总正确率、答案、检索、Top1、MRR、拒答、数字可溯源、裁判、行内角标、文档名、句级角标、逐句归因、平均/P95/首字耗时），列出「新增回归 / 已忽略 / 修复 / Top1 退化」
+- 退出码：存在非忽略项 PASS→FAIL，或（剔除忽略题后的）正确率下降超过阈值 → 1，可用于 CI 或提交前一键检查
+- 设计要点：`--ignore` 的题从「可比正确率」分子分母一起剔除，避免「已声明是小模型波动」仍被正确率卡住；Top1 退化只提示不阻断
+- 实测：v5→v6 退出 0；v2→v6 不带 ignore 退出 1（`cal02` 回归）；带 `--ignore L08,cal02` 退出 0（148 题可比正确率 +0.0pp）
+
+**2) 离线单测扩到 22 条（`eval/test_metrics.py`）**
+
+- 新增 `EvalSetIntegrityTest`：评测集 150 题、题型分布（单跳 71 / 多跳 42 / 拒答 19 / 多轮 18）、id 唯一、按题型校验必填字段、`expected_doc(s)` 均存在于 `eval/corpus`
+- 新增 `CompareReportsTest`：回归检出、忽略项口径、修复项、变差指标标记
+- 命令：`cd ragent-local/eval && python -m unittest test_metrics -v`（22 条全过）
+
+**3) GitHub Actions 离线检查（`.github/workflows/ci.yml`）**
+
+- job `eval-metrics`：安装 requests → 跑 `test_metrics` 22 条 → 跑 `compare_reports.py final150-v5-cite-audit final150-v6` 冒烟
+- job `frontend-citation`：`npm ci` → `node tests/citation-fallback.check.mjs` → `tsc --noEmit` → `npm run build`
+- 全部不依赖后端 / 本地模型 / API Key，push 与 PR 都会触发；完整 150 题在线评测仍由本机 `run_eval.py` 跑（需要服务与模型）
+- 发布脚本 `publish_to_github.py` 的根树组装已支持 `.github` 子树（此前只处理 `ragent`/`ragent-local`/`docs`）
+
+### 前端角标兜底、文档名泄露度量与两条被否定的改进（2026-12-30 14:10，历史）
 
 **1) 前端角标兜底：纯文本 `[1][2]` 也能点开**
 
