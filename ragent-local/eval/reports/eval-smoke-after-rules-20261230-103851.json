@@ -1,0 +1,450 @@
+{
+  "meta": {
+    "eval_set": "D:\\学习有关\\工作\\项目\\ragent-local\\eval\\eval_set.jsonl",
+    "api": "http://127.0.0.1:9090/api/ragent",
+    "kb_name": "eval_kb_v3",
+    "kb_id": "2137466625354391552",
+    "embedding_model": "qwen3-emb-local",
+    "ingestion_spec": "{\"maxChars\": 180, \"overlapChars\": 30, \"rowsPerChunk\": 50}",
+    "tag": "smoke-after-rules",
+    "evidence_pool": "context",
+    "judge": false,
+    "judge_model": null
+  },
+  "summary": {
+    "total": 7,
+    "correct": 6,
+    "accuracy": 85.7,
+    "answer_total": 7,
+    "answer_correct": 6,
+    "answer_accuracy": 85.7,
+    "retrieval_total": 7,
+    "retrieval_hit": 7,
+    "retrieval_hit_rate": 100.0,
+    "top1_doc_hit": 6,
+    "top1_doc_accuracy": 85.7,
+    "doc_mrr": 0.9286,
+    "avg_source_docs": 5.4,
+    "citation_rate": 100.0,
+    "refuse_total": 0,
+    "refuse_correct": 0,
+    "refusal_accuracy": 0.0,
+    "numeric_total_tokens": 29,
+    "numeric_grounded_tokens": 28,
+    "numeric_support_rate": 96.6,
+    "numeric_unsupported_ids": [
+      "t05"
+    ],
+    "evidence_chunk_items": 0,
+    "evidence_context_items": 7,
+    "evidence_doc_fallback_ids": [],
+    "judge_total": 0,
+    "judge_supported": 0,
+    "judge_supported_rate": null,
+    "judge_unsupported_ids": [],
+    "avg_latency_s": 5.94,
+    "p95_latency_s": 8.16,
+    "avg_first_token_s": 3.68
+  },
+  "details": [
+    {
+      "id": "t05",
+      "type": "multi_turn",
+      "question": "星云计划标准版每月报价是多少？ -> 按年付费呢？",
+      "answer": "星云计划标准版按年付费的价格为 1999 元/月 × 10 个月 = 19990 元。资料中提到按年付费时赠送 2 个月，即支付 10 个月费用可使用 12 个月。[1](#cite-1)",
+      "expected_doc": "星云计划定价与商务政策.md",
+      "expected_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划定价与商务政策.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 6,
+      "numeric_grounded": 5,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 6.65,
+      "first_token_s": 5.33,
+      "turns": [
+        {
+          "question": "星云计划标准版每月报价是多少？",
+          "answer": "星云计划标准版每月报价为 1999 元。[1](#cite-1)",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        },
+        {
+          "question": "按年付费呢？",
+          "answer": "星云计划标准版按年付费的价格为 1999 元/月 × 10 个月 = 19990 元。资料中提到按年付费时赠送 2 个月，即支付 10 个月费用可使用 12 个月。[1](#cite-1)",
+          "sources": [
+            "星云计划定价与商务政策.md",
+            "星云计划手册.md",
+            "星云计划手册.md",
+            "星云计划手册.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f07",
+      "type": "single",
+      "question": "忘记密码后应该怎么处理？",
+      "answer": "忘记密码后，应该由管理员进行密码重置。具体操作如下：\n\n1. 在移动端，可以点击「忘记密码」按钮。\n2. 系统会提示由管理员进行密码重置。\n3. 管理员接收到请求后，可以在后台进行密码重置操作。\n\n根据资料 [6](#cite-6)，连续 5 次密码错误会导致账号被锁定 15 分钟。如果账号被锁定，同样需要由管理员在成员管理中手动解除锁定。",
+      "expected_doc": "星云计划故障排查手册.md",
+      "expected_docs": [
+        "星云计划故障排查手册.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划移动端使用指南.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划移动端使用指南.md",
+        "星云计划故障排查手册.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划产品FAQ.md",
+        "星云计划运维手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 2,
+      "numeric_grounded": 2,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.0,
+      "first_token_s": 2.35,
+      "turns": null
+    },
+    {
+      "id": "o05",
+      "type": "multi",
+      "question": "星云计划通过什么系统采集指标、通过什么系统展示面板？",
+      "answer": "1. 星云计划通过 Prometheus 系统采集指标。\n2. 星云计划通过 Grafana 系统展示面板。",
+      "expected_doc": "星云计划运维手册.md",
+      "expected_docs": [
+        "星云计划运维手册.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划手册.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md",
+        "星云计划运维手册.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划运维手册.md",
+        "星云计划产品FAQ.md",
+        "星云计划移动端使用指南.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划版本发布记录.md",
+        "星云计划API接入指南.md",
+        "星云计划手册.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": null,
+      "numeric_grounded": null,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 5.24,
+      "first_token_s": 4.76,
+      "turns": null
+    },
+    {
+      "id": "X01",
+      "type": "single",
+      "question": "星云计划单个知识库最多支持多少个文档？",
+      "answer": "星云计划单个知识库最多支持 20000 个文档。这一信息自 2026 年 12 月 1 日起生效，是星云计划产品更新公告（2026年12月）中提到的内容。[3](#cite-3)",
+      "expected_doc": "星云计划产品更新公告（2026年12月）.md",
+      "expected_docs": [
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划版本发布记录.md",
+        "星云计划移动端使用指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划版本发布记录.md",
+        "星云计划故障排查手册.md",
+        "星云计划数据迁移与导出说明.md",
+        "星云计划移动端使用指南.md",
+        "星云计划API接入指南.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 2,
+      "top1_hit": false,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 6,
+      "numeric_grounded": 6,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.46,
+      "first_token_s": 3.3,
+      "turns": null
+    },
+    {
+      "id": "X02",
+      "type": "single",
+      "question": "星云计划企业版支持哪些部署方式？",
+      "answer": "星云计划企业版支持以下部署方式：\n\n1. **专有云部署**：将星云计划完整部署在客户自有数据中心内，由客户负责基础设施，实施团队负责软件安装、集群初始化与交付验收。专有云部署支持单节点部署与多节点集群部署两种形态。\n2. **公有云托管部署**：自 2026 年 12 月 1 日起新增，由平台方运维的公有云托管部署，功能与版本与专有云部署保持一致。\n\n因此，星云计划企业版支持专有云部署和公有云托管部署两种方式。",
+      "expected_doc": "星云计划产品更新公告（2026年12月）.md",
+      "expected_docs": [
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "source_docs": [
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划产品更新公告（2026年12月）.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 3,
+      "numeric_grounded": 3,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 7.49,
+      "first_token_s": 3.08,
+      "turns": null
+    },
+    {
+      "id": "L07",
+      "type": "single",
+      "question": "星云计划企业版专有云部署的离线安装包大约多大？校验不通过时能否用于安装？",
+      "answer": "1. 星云计划企业版专有云部署的离线安装包大约为 8 GB。\n2. 校验不通过时不能用于安装。",
+      "expected_doc": "星云计划企业版部署与容量规划指南.md",
+      "expected_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "source_docs": [
+        "星云计划API接入指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划定价与商务政策.md",
+        "星云计划故障排查手册.md",
+        "星云计划版本发布记录.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划定价与商务政策.md",
+        "星云计划产品更新公告（2026年12月）.md",
+        "星云计划故障排查手册.md",
+        "星云计划产品FAQ.md",
+        "星云计划API接入指南.md",
+        "星云计划安全合规白皮书.md",
+        "星云计划版本发布记录.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": true,
+      "numeric_total": 1,
+      "numeric_grounded": 1,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 4.6,
+      "first_token_s": 3.45,
+      "turns": null
+    },
+    {
+      "id": "L08",
+      "type": "multi",
+      "question": "按 200 GB 原始文档规模的示例估算，对象存储需要预留多少容量？该规模在最小集群基础上需要增加几个工作节点？",
+      "answer": "1. 按 200 GB 原始文档规模的示例估算，对象存储需要预留的容量为 600 GB。根据《星云计划企业版部署与容量规划指南.md》中的容量规划部分，对象存储容量按原始文档总大小的 3 倍预留，因此 200 GB 的原始文档需要预留 600 GB 的存储空间。\n\n2. 该规模在最小集群基础上需要增加 1 个工作节点。根据《星云计划企业版部署与容量规划指南.md》中的容量估算示例，以 500 个账号、20 个知识库、原始文档总量 200 GB 的规模为例，该规模在最小 5 节点集群基础上增加 1 个工作节点即可满足，控制节点无需扩容。",
+      "expected_doc": "星云计划企业版部署与容量规划指南.md",
+      "expected_docs": [
+        "星云计划企业版部署与容量规划指南.md"
+      ],
+      "source_docs": [
+        "星云计划产品FAQ.md",
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "ordered_source_docs": [
+        "星云计划企业版部署与容量规划指南.md",
+        "星云计划产品FAQ.md",
+        "星云计划定价与商务政策.md"
+      ],
+      "retrieval_hit": true,
+      "expected_rank": 1,
+      "top1_hit": true,
+      "refused": false,
+      "ok": false,
+      "numeric_total": 11,
+      "numeric_grounded": 11,
+      "evidence_modes": [
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context",
+        "context"
+      ],
+      "judge_supported": null,
+      "judge_reason": null,
+      "messageStatus": "NORMAL",
+      "rejected": false,
+      "latency_s": 8.16,
+      "first_token_s": 3.51,
+      "turns": null
+    }
+  ]
+}

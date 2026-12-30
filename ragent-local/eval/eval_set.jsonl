@@ -128,3 +128,23 @@
 {"id": "hn05", "type": "refuse", "question": "星云计划专有云部署是否支持 GPU 推理加速？", "refuse": true}
 {"id": "L07", "type": "single", "question": "星云计划企业版专有云部署的离线安装包大约多大？校验不通过时能否用于安装？", "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["8gb", "8 gb", "8g"], ["不得", "不能", "不可"]]}
 {"id": "L08", "type": "multi", "question": "按 200 GB 原始文档规模的示例估算，对象存储需要预留多少容量？该规模在最小集群基础上需要增加几个工作节点？", "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["780"], ["增加1个", "增加 1 个", "增加一个", "1个工作节点", "1 个工作节点", "一个工作节点"]]}
+{"id": "t11", "type": "multi_turn", "turns": ["星云计划企业版专有云部署的 RTO 是多少分钟？", "那 RPO 呢？"], "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["15分钟", "15 分钟", "15min"]], "expected_docs": ["星云计划企业版部署与容量规划指南.md"]}
+{"id": "t12", "type": "multi_turn", "turns": ["星云计划企业版专有云部署支持哪些操作系统？", "那 CPU 架构呢，ARM64 环境下内存要怎么调整？"], "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["x86"], ["arm64", "arm 64", "鲲鹏"], ["20%", "20 %", "上浮"]], "expected_docs": ["星云计划企业版部署与容量规划指南.md"]}
+{"id": "t13", "type": "multi_turn", "turns": ["星云计划单个文档的大小上限是多少？", "再说一下审计日志保留多少天？"], "expected_doc": "星云计划产品FAQ.md", "answer_keywords": [["180"]], "expected_docs": ["星云计划产品FAQ.md", "星云计划安全合规白皮书.md", "星云计划企业版部署与容量规划指南.md"]}
+{"id": "t14", "type": "multi_turn", "turns": ["星云计划企业版专有云部署的离线安装包大约多大？", "它的 SHA256 校验不通过还能用吗？"], "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["不得", "不能", "不可", "不允许"]], "expected_docs": ["星云计划企业版部署与容量规划指南.md"]}
+{"id": "t15", "type": "multi_turn", "turns": ["星云计划 v2.0 是哪天发布的？", "它引入了什么模式，支持长期记忆吗？"], "expected_doc": "星云计划版本发布记录.md", "answer_keywords": [["agent", "智能体"], ["长期记忆"]], "expected_docs": ["星云计划版本发布记录.md"]}
+{"id": "t16", "type": "multi_turn", "turns": ["星云计划标准版包含多少个账号？", "不对，我问的是企业版，包含多少账号和多少对象存储？"], "expected_doc": "星云计划定价与商务政策.md", "answer_keywords": [["200"], ["1tb", "1 tb", "1024"]], "expected_docs": ["星云计划定价与商务政策.md"]}
+{"id": "t17", "type": "multi_turn", "turns": ["星云计划试用期是多少天？", "试用期结束后企业版每月多少钱，按年付费有什么优惠？"], "expected_doc": "星云计划定价与商务政策.md", "answer_keywords": [["8999"], ["10个月", "10 个月", "赠", "两个月", "2个月", "2 个月"]], "expected_docs": ["星云计划定价与商务政策.md", "星云计划手册.md"]}
+{"id": "t18", "type": "multi_turn", "turns": ["星云计划企业版最小生产集群有几个工作节点？", "那扩容时新增工作节点需要停机吗？"], "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["无需停机", "不需要停机", "不停机", "无需停", "不需要停", "无需停止", "不会中断", "不中断"]], "expected_docs": ["星云计划企业版部署与容量规划指南.md"]}
+{"id": "X03", "type": "single", "question": "星云计划审计日志导出页面新增了什么功能，一次最多能导出多少天的日志？", "expected_doc": "星云计划产品更新公告（2026年12月）.md", "answer_keywords": [["时间范围", "按时间", "筛选"], ["180"]], "expected_docs": ["星云计划产品更新公告（2026年12月）.md"]}
+{"id": "X04", "type": "single", "question": "星云计划专有云环境数据库全量备份的保留周期是多少天？", "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["不设", "没有默认", "无默认", "未设置", "自行", "客户设置", "客户按"]], "expected_docs": ["星云计划企业版部署与容量规划指南.md"]}
+{"id": "X05", "type": "single", "question": "星云计划单个文档的大小上限是否有调整？", "expected_doc": "星云计划产品更新公告（2026年12月）.md", "answer_keywords": [["20 mb", "20mb", "20m"], ["不变", "保持", "未调整", "没有调整", "未变", "保持不变"]], "expected_docs": ["星云计划产品更新公告（2026年12月）.md", "星云计划产品FAQ.md"]}
+{"id": "hn06", "type": "refuse", "question": "星云计划企业版专有云部署的离线安装包基于哪个容器编排平台？", "refuse": true}
+{"id": "hn07", "type": "refuse", "question": "星云计划移动端是否支持离线缓存问答记录？", "refuse": true}
+{"id": "hn08", "type": "refuse", "question": "星云计划企业版的专属客户成功经理多久回访一次客户？", "refuse": true}
+{"id": "hn09", "type": "refuse", "question": "星云计划文档分块是否支持自定义分块规则？", "refuse": true}
+{"id": "cal01", "type": "multi", "question": "某客户有 300 个并发会话，按容量规划指南的估算方法，需要预留多少核 CPU 和多少 GB 内存？", "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["24"], ["96"]], "expected_docs": ["星云计划企业版部署与容量规划指南.md"]}
+{"id": "cal02", "type": "multi", "question": "某客户业务有明显早晚高峰，峰值并发为 400 个会话，按容量规划指南的建议，需要预留多少核 CPU 与多少 GB 内存？", "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["48"], ["192"]], "expected_docs": ["星云计划企业版部署与容量规划指南.md"]}
+{"id": "n01", "type": "single", "question": "星云计划企业版专有云部署扩容时，新节点启动后加入集群大约需要多久？", "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["10分钟", "10 分钟", "10min"]], "expected_docs": ["星云计划企业版部署与容量规划指南.md"]}
+{"id": "n02", "type": "multi", "question": "星云计划企业版专有云部署的许可到期前多久会提醒管理员？许可到期后问答服务还能用吗？", "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["30"], ["7"], ["暂停", "停止", "不能用", "不可用", "不能"]], "expected_docs": ["星云计划企业版部署与容量规划指南.md"]}
+{"id": "n03", "type": "multi", "question": "星云计划企业版专有云部署的 /metrics 接口默认采集间隔是多少秒？系统运行日志默认保留多少天？", "expected_doc": "星云计划企业版部署与容量规划指南.md", "answer_keywords": [["15"], ["30"]], "expected_docs": ["星云计划企业版部署与容量规划指南.md"]}
